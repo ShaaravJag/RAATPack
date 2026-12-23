@@ -150,7 +150,7 @@ def test_every_template_setting_version_2_knows_is_used(checks):
 
 
 def test_the_instructions_list_what_was_copied_and_fit_a_page():
-    text = (FOLDER / "README.md").read_text()
+    text = (FOLDER / "README.md").read_text(encoding="utf-8")
     assert set(re.findall(r"^\| (\d+)–(\d+) \|", text, re.M)) == {
         (str(a), str(b)) for a, b, _ in make_inputs.LIFTED.values()}
     assert len(text.split()) < 500

@@ -139,7 +139,7 @@ def test_columns_right_of_air_voids():
     ("", "Nothing was pasted"), (" \n\t\n", "Nothing was pasted"), ("115\t12\t4500.0", "This has 3 columns"), ("hello", "This has 1 column."),
     ("\n".join(["115" + "\t1" * 9] * 2001), "2,001 rows"), (HEADINGS_1, "No samples were found"),
     (HEADINGS_1.replace("Wt in Air (grams)", "Height (mm)") + line("115", 1), 'Column 3 is headed "Height (mm)", but the lab\'s table has Wt in Air there'),
-])
+], ids=lambda text: repr(text)[:40])       # Windows refuses very long test names
 def test_a_table_that_cannot_be_used_says_why(text, says):
     assert says in read(text).problem
 

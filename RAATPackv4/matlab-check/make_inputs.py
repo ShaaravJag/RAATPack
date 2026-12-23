@@ -164,7 +164,7 @@ def _dat_file(folder: Path, test: str, d) -> Path:
     head = ["MTS793|BTW|ENU|1|2|/|.|:|1|0|0|A", "", "Data Acquisition\tTimed", "Station Name:\tBench",
             "\t".join(names), "\t".join(units[:len(columns)])]
     path = folder / f"{test} example.dat"
-    path.write_text("\n".join(head + ["\t".join(f"{v:.9g}" for v in row) for row in zip(*columns)]) + "\n")
+    path.write_text("\n".join(head + ["\t".join(f"{v:.9g}" for v in row) for row in zip(*columns)]) + "\n", newline="\n")
     return path
 
 
@@ -429,8 +429,8 @@ def build(folder: Path) -> Path:
     for p in ORIGINALS:
         shutil.copyfile(V2 / p, package / "original" / Path(p).name)
     for name in LIFTED:
-        (package / "lifted" / f"{name}.m").write_text(lifted_function(name), encoding="latin-1")
-    (package / "lifted" / "blank_screen.m").write_text(blank_screen())
+        (package / "lifted" / f"{name}.m").write_text(lifted_function(name), encoding="latin-1", newline="\n")
+    (package / "lifted" / "blank_screen.m").write_text(blank_screen(), newline="\n")
 
     with tempfile.TemporaryDirectory() as work:
         checks = list(nine_test_checks(Path(work)))
@@ -452,7 +452,7 @@ def build(folder: Path) -> Path:
     code = hashlib.sha256()
     for p in sorted(package.rglob("*.m")):
         code.update(p.read_bytes())
-    (inputs / "package.txt").write_text(code.hexdigest()[:12] + "\n")
+    (inputs / "package.txt").write_text(code.hexdigest()[:12] + "\n", newline="\n")
     return package
 
 
