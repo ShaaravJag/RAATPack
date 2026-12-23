@@ -180,3 +180,22 @@ h3[tabindex]:focus{outline:none}
 .matches{border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;gap:8px} .matches h3{margin:0}
 .matches ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:2px 16px}
 .matches label{display:flex;gap:8px;align-items:center;padding:4px 0;cursor:pointer}
+a.plain{text-decoration:none} a.btn.plain:not(.primary){color:var(--ink)}
+.pick{display:flex;gap:8px;align-items:flex-start;padding:8px 14px 8px 10px;border:1px solid var(--line);border-radius:var(--radius);cursor:pointer} .pick:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.templatechoice{max-width:560px}
+table.t td input.short{width:6.5em;text-align:right} table.t td select.i{padding:4px 7px;font-size:.84rem;min-width:11em}
+.testcard+.testcard{border-top:1px solid var(--line);padding-top:18px;margin-top:8px}
+button.link{font-weight:600;text-align:left}
+div.f{display:flex;flex-direction:column;gap:6px}
+.wrap{overflow-wrap:anywhere}
+.readings{max-height:52vh}
+.unusedcell{color:var(--muted);opacity:.6} .cell{max-width:130px;overflow:hidden;text-overflow:ellipsis}
+.templategrid{align-items:start} .templategrid>*{min-width:0}
+label.btn:focus-within{outline:2px solid var(--accent);outline-offset:2px} label.btn{position:relative}
+:root{color-scheme:light dark} :root[data-theme="light"]{color-scheme:light} :root[data-theme="dark"]{color-scheme:dark}
+.chartbox{overflow:hidden}
+table.t tr.sel>th[scope=row]{background:var(--accent-soft)}
+dialog.modal>*+*{margin-top:14px}
+.templategrid table.t td select.i{min-width:5.6em}
+.choosing{border:1px solid var(--line);border-radius:var(--radius);padding:14px} .choosing h4{margin:0 0 4px;text-transform:none;letter-spacing:0;font-size:1rem;color:var(--ink)} .choosing .at{width:110px} .choosing .tw{align-self:flex-start}
+.from.needs{color:var(--warn);font-weight:600}

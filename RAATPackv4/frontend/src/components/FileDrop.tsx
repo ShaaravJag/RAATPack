@@ -13,7 +13,7 @@ export default function FileDrop({ onFiles, onIgnored, accept, label, disabled, 
   function take(all: File[]) {
     const keep = all.filter(f => !isIgnoredFile(f.name));
     const skipped = all.filter(f => isIgnoredFile(f.name)).map(f => f.name);
-    if (skipped.length) onIgnored?.(skipped);
+    onIgnored?.(skipped);                 // also when there are none, so an earlier note is cleared
     if (keep.length) onFiles(keep);
   }
 
@@ -27,7 +27,7 @@ export default function FileDrop({ onFiles, onIgnored, accept, label, disabled, 
       onDrop={e => { e.preventDefault(); setOver(false); const fs = Array.from(e.dataTransfer.files); if (fs.length) take(fs); }}>
       <input ref={inp} type="file" multiple={multiple} accept={accept} hidden onChange={e => { const fs = Array.from(e.target.files || []); if (fs.length) take(fs); e.target.value = ""; }} />
       <div><b>{label || "Drop machine files here"}</b></div>
-      <div className="tiny">or click to browse · {accept || ".xlsx, .csv"}</div>
+      <div className="tiny">or click to browse · {(accept || ".xlsx,.csv").split(",").join(", ")}</div>
     </div>
   );
 }

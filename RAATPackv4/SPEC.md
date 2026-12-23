@@ -164,7 +164,13 @@ One page per mix, with these sections in the order the work happens:
 ### 5.3 Adding a test
 Choose the test, drop in the machine files, then match each file to the sample or samples it tested. The program suggests matches from file names, and the engineer confirms them. Standard conditions are pre-filled and can be changed. If the machine file records a condition, both values are shown whenever they differ.
 
+**The file template is never chosen for the engineer.** Version 3 starts with the "Default" one, and the wrong template can read a file without any error: "Default - IDEAL-CT" gives a CT Index of 20,001 for a demo file whose right answer is 116.5. The engineer chooses it once, and the next load of the same test in that mix starts with the same one. Before anything is saved, the program shows the largest readings and the curve of every file.
+
+**A saved result does not change by itself.** If a sample's name or air voids are corrected later, the test says so and offers to calculate again. A result keeps its whole template, so changing or removing a template does not touch it. Each time a chart is drawn, the program calculates again from the stored file and says so if the numbers are not the saved ones.
+
 Manual picks, SCB trimming, the Cold SCB tail choice, templates, chart views, the raw data view and the Dynamic Modulus steps all carry over from version 3.
+
+**A point is tried before it is saved.** Version 2 asked "Is this Slope ok?" after a pick and "Is this ok?" after a trim. Version 4 shows the new results beside the saved ones, and the engineer can click again, type the displacement, save or cancel. An inflection point has to be after the peak and on the curve, and a trim has to be before the peak. Choosing another file template clears both, and the record says so.
 
 ### 5.4 Side by side
 
@@ -186,6 +192,7 @@ Warnings point something out. They never say pass or fail, and never change a nu
 - Scatter (COV) above 15% (can be changed for each test)
 - A result estimated beyond the end of the test
 - An inflection point or slope that needs a manual pick
+- A file whose highest load is its very first reading, which usually means the wrong file template. Shown before saving and beside a saved result. Approved by the user 2026-12-23. It does not catch wrong units or wrong dimensions
 - A Dynamic Modulus fit with R² below 0.95, or COV above 13%
 - A pasted air void that does not match its weights
 
@@ -393,4 +400,4 @@ None of these stop the first phase.
 | 1 | Can you run the MATLAB check in 2.5 with a free MathWorks account? | You | Those cases stay marked "matched by reading the code only" |
 | 2 | A real `.dat` file for each test that produces them, and the other files listed under "What we need from the lab team" in the [plan](tasks/plan.md) | You, lab | Built from the version 2 code and marked as untested |
 | 3 | Does LTOA mean long-term oven aged, and does a cut piece keep its parent's number? | You, lab | Assumed yes to both; the engineer confirms every link |
-| 4 | Who at the lab signs off D-1 to D-10? (D-10 was found later and is in `docs/calculation-decisions.md`) | Lab | They are recorded as working behaviour, not as signed off |
+| 4 | Who at the lab signs off D-1 to D-11? (D-10 and D-11 were found later and are in `docs/calculation-decisions.md`) | Lab | They are recorded as working behaviour, not as signed off |

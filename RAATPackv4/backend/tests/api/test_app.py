@@ -21,7 +21,10 @@ def test_other_websites_are_refused(tmp_path):
     with TestClient(create_app(tmp_path), base_url="http://localhost") as page:
         assert page.get("/api/health", headers={"host": "example.com"}).status_code == 400
         answer = page.get("/api/health", headers={"origin": "https://example.com"})
-        assert "access-control-allow-origin" not in answer.headers
+        assert "access-control-allow-origin" not in answer.headers and answer.status_code == 403
+        file = {"file": ("x.xlsx", b"x")}
+        for origin, status in (("https://example.com", 403), ("null", 403), ("http://localhost.example.com", 403), ("http://localhost:8766", 400)):
+            assert page.post("/api/templates/import", files=file, headers={"origin": origin}).status_code == status      # 400: it got through, and is not a template
 
 
 def test_the_screens_are_served_and_nothing_outside_them(tmp_path):

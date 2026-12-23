@@ -509,16 +509,16 @@ Keep the original file and everything needed to repeat the calculation.
 
 **Done when**
 
-- [ ] Every item in A-1 is stored with each result
-- [ ] Numbers are stored at full precision
-- [ ] Changing an input adds a new result and keeps the old one
+- [x] Every item in A-1 is stored with each result
+- [x] Numbers are stored at full precision
+- [x] Changing an input adds a new result and keeps the old one
 
 **Check by**
 
-- [ ] `python -m pytest -q tests/library/test_runs.py`
+- [x] `python -m pytest -q tests/library/test_runs.py`
 
 **Needs:** Tasks 3, 17  
-**Files:** `backend/raatpack4/library/runs.py`, `backend/raatpack4/library/files.py`, `backend/tests/library/test_runs.py`  
+**Files:** `backend/raatpack4/library/store.py`, `backend/raatpack4/library/runs.py`, `backend/raatpack4/library/files.py`, `backend/raatpack4/library/catalog.py`, `backend/tests/library/test_runs.py`  
 **Size:** M  
 **Covers:** A-1, A-2, A-3, M-3
 
@@ -528,15 +528,15 @@ Templates tell the program where the data sits in a machine's file. Most tests n
 
 **Done when**
 
-- [ ] Version 3's 23 templates are available, and a copy can be edited, previewed on a file, imported and downloaded
-- [ ] The four-channel correction rows are labelled by what they really affect
+- [x] Version 3's 23 templates are available, and a copy can be edited, previewed on a file, imported and downloaded
+- [x] The four-channel correction rows are labelled by what they really affect
 
 **Check by**
 
-- [ ] `python -m pytest -q tests/library/test_templates.py`
+- [x] `python -m pytest -q tests/library/test_templates.py`
 
 **Needs:** Tasks 2, 17  
-**Files:** `backend/raatpack4/api/templates.py`, `frontend/src/pages/Templates.tsx`, `backend/tests/library/test_templates.py`  
+**Files:** `backend/raatpack4/library/templates.py`, `backend/raatpack4/api/templates.py`, `frontend/src/pages/Templates.tsx`, `frontend/src/components/EditTemplate.tsx`, `backend/tests/library/test_templates.py`, `frontend/tests/templates.spec.ts`  
 **Size:** M  
 **Covers:** D-5
 
@@ -546,16 +546,16 @@ Drop in files for a test and say which samples they tested.
 
 **Done when**
 
-- [ ] Matches are suggested from file names and confirmed by the engineer
-- [ ] Cut or uncut air voids are used as set for the test, and labelled
-- [ ] A file that cannot be read stays listed, with the reason in plain words
+- [x] Matches are suggested from file names and confirmed by the engineer
+- [x] Cut or uncut air voids are used as set for the test, and labelled
+- [x] A file that cannot be read stays listed, with the reason in plain words
 
 **Check by**
 
-- [ ] Screen test with good, damaged and unmatched files
+- [x] Screen test with good, damaged and unmatched files
 
 **Needs:** Tasks 22, 23, 24  
-**Files:** `backend/raatpack4/api/runs.py`, `frontend/src/pages/AddTest.tsx`, `frontend/src/components/MatchFiles.tsx`, `frontend/tests/load-files.spec.ts`  
+**Files:** `backend/raatpack4/library/match.py`, `backend/raatpack4/api/runs.py`, `frontend/src/pages/AddTest.tsx`, `frontend/src/components/MatchFiles.tsx`, `frontend/tests/load-files.spec.ts`  
 **Size:** M  
 **Covers:** M-3, M-5, M-6
 
@@ -565,17 +565,17 @@ The first complete test in the new screens. It sets the pattern for the others.
 
 **Done when**
 
-- [ ] Dimensions, results and curves appear for several files at once
-- [ ] A missing dimension is named on the screen
-- [ ] A file with no sample still runs
+- [x] Dimensions, results and curves appear for several files at once
+- [x] A missing dimension is named on the screen
+- [x] A file with no sample still runs
 
 **Check by**
 
-- [ ] Screen test with the sample files
-- [ ] Results equal the engine's
+- [x] Screen test with the sample files
+- [x] Results equal the engine's
 
 **Needs:** Tasks 5, 25  
-**Files:** `backend/raatpack4/api/runs.py`, `frontend/src/components/TestCard.tsx`, `frontend/src/components/Results.tsx`, `frontend/src/lib/tests.ts`, `frontend/tests/ideal-ct.spec.ts`  
+**Files:** `backend/raatpack4/api/runs.py`, `frontend/src/components/TestCard.tsx`, `frontend/src/components/Results.tsx`, `frontend/src/lib/tests.ts`, `frontend/src/components/EditTest.tsx`, `frontend/tests/results.spec.ts`  
 **Size:** M  
 **Covers:** M-5, M-6
 
@@ -585,15 +585,15 @@ These need only their own inputs and charts.
 
 **Done when**
 
-- [ ] All three run from start to finish
-- [ ] Their charts show the same lines as version 3
+- [x] All three run from start to finish
+- [x] Their charts show the same lines as version 3
 
 **Check by**
 
-- [ ] Screen tests with the sample files
+- [x] Screen tests with the sample files
 
 **Needs:** Task 26  
-**Files:** `frontend/src/lib/tests.ts`, `frontend/src/components/TestCard.tsx`, `frontend/tests/simple-tests.spec.ts`  
+**Files:** `frontend/src/lib/tests.ts`, `frontend/src/components/TestCard.tsx`, `frontend/tests/results.spec.ts`  
 **Size:** S  
 **Covers:** M-3
 
@@ -603,21 +603,21 @@ Version 3 can show the data points it read. Keep that, since it helps people tru
 
 **Done when**
 
-- [ ] The points used in the calculation can be viewed for any file
-- [ ] The original file can be saved back out, unchanged
+- [x] The points used in the calculation can be viewed for any file
+- [x] The original file can be saved back out, unchanged
 
 **Check by**
 
-- [ ] Screen test that opens the data for one file
+- [x] Screen test that opens the data for one file
 
 **Needs:** Task 26  
-**Files:** `backend/raatpack4/api/runs.py`, `frontend/src/components/RawData.tsx`, `frontend/tests/raw-data.spec.ts`  
+**Files:** `backend/raatpack4/api/runs.py`, `frontend/src/components/RawData.tsx`, `frontend/tests/results.spec.ts`  
 **Size:** S  
 **Covers:** A-1
 
 ### Checkpoint E: first tests working
 
-- [ ] You load a real IDEAL-CT file and compare it with version 3
+- [x] You load a real IDEAL-CT file and compare it with version 3
 
 ### Task 29: Add SCB with trimming and manual picks
 
@@ -625,16 +625,16 @@ The inflection point can be picked on the chart, as in version 3.
 
 **Done when**
 
-- [ ] Trimming and picks give version 3's results
-- [ ] The pick is stored in the record
-- [ ] A curve that needs a pick says so
+- [x] Trimming and picks give version 3's results
+- [x] The pick is stored in the record
+- [x] A curve that needs a pick says so
 
 **Check by**
 
-- [ ] Screen test that picks a point
+- [x] Screen test that picks a point
 
 **Needs:** Task 26  
-**Files:** `frontend/src/components/PickPoint.tsx`, `frontend/src/components/TestCard.tsx`, `frontend/tests/scb.spec.ts`  
+**Files:** `backend/raatpack4/library/runs.py`, `backend/raatpack4/library/catalog.py`, `backend/raatpack4/api/runs.py`, `backend/tests/library/test_points.py`, `frontend/src/components/PickPoint.tsx`, `frontend/src/components/TestCard.tsx`, `frontend/tests/scb.spec.ts`  
 **Size:** M  
 **Covers:** M-3, D-6
 

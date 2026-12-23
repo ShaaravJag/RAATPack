@@ -93,6 +93,41 @@ STEPS = [
     INSERT INTO history (mix_id, at, person, action, new)
         SELECT DISTINCT mix_id, strftime('%Y-%m-%dT%H:%M:%S+00:00', 'now'), 'RAAT-Pack 4', 'Put the earlier samples in a tab', '115 mm' FROM sample;
     """,
+    # 2026-12-23: machine files and test results. These are new tables only, so nothing saved before is changed.
+    """
+    CREATE TABLE test_run (
+        id          TEXT PRIMARY KEY,
+        mix_id      TEXT NOT NULL REFERENCES mix(id) ON DELETE CASCADE,
+        position    INTEGER NOT NULL,
+        test        TEXT NOT NULL,
+        file_name   TEXT NOT NULL,          -- as it was called when it was loaded
+        file_sha256 TEXT NOT NULL,          -- its fingerprint, and its name in the folder of machine files
+        at          TEXT NOT NULL,
+        person      TEXT NOT NULL,
+        removed_at  TEXT,                   -- a removed file is hidden, never deleted
+        removed_by  TEXT
+    );
+    CREATE INDEX runs_of_mix ON test_run(mix_id, position);
+
+    -- Every calculation, with everything needed to repeat it (SPEC A-1). The newest one of a run is its result.
+    CREATE TABLE result (
+        id           INTEGER PRIMARY KEY AUTOINCREMENT,
+        run_id       TEXT NOT NULL REFERENCES test_run(id) ON DELETE CASCADE,
+        at           TEXT NOT NULL,
+        person       TEXT NOT NULL,
+        changed      TEXT NOT NULL,         -- what is different from the result before it
+        inputs       TEXT NOT NULL,         -- samples, air voids, dimensions, the whole template, picks and trim
+        outcome      TEXT NOT NULL,         -- every value, at full precision
+        error        TEXT NOT NULL,
+        notes        TEXT NOT NULL,
+        program      TEXT NOT NULL,
+        calculations TEXT NOT NULL,         -- which locked calculations made it
+        made_with    TEXT NOT NULL          -- the maths libraries and the kind of computer
+    );
+    CREATE INDEX results_of_run ON result(run_id, id);
+    CREATE TRIGGER a_result_is_never_changed BEFORE UPDATE ON result
+        BEGIN SELECT RAISE(ABORT, 'A saved result is never changed. A correction adds a new one.'); END;
+    """,
 ]
 
 DETAILS = ("name", "project", "client", "mix_type", "binder", "gmm", "notes")
@@ -109,6 +144,7 @@ def new_id() -> str:
 class Library:
     def __init__(self, folder: Path):
         folder.mkdir(parents=True, exist_ok=True)
+        self.folder = folder
         self.file = folder / "mixes.db"
         with self.open() as db:
             done = db.execute("PRAGMA user_version").fetchone()[0]

@@ -13,6 +13,7 @@ Version 2, the MATLAB program, is the authority. "The user" is the person leadin
 | F-8 | Standard deviation with one replicate: blank, where version 2 prints 0 | Kept different from version 2, decided 2026-12-23 |
 | D-1 to D-9 | Version 2 itself looks wrong | Working behaviour approved by the user, waiting for the lab |
 | D-10 | Version 2 itself looks wrong: time in minutes is not converted | Follows version 2, not yet put to the lab |
+| D-11 | Version 2 itself looks wrong: SCB strength is not in MPa | Follows version 2, not yet put to the lab |
 | N-1 to N-4 | Things to know when comparing with old reports | For information |
 
 ## The starting point
@@ -197,6 +198,10 @@ If only the right Hamburg wheel is "Max rut", version 2 averages the letters of 
 
 Found 2026-12-23. A four-channel template whose time is in minutes is never converted to seconds, because version 2 looks for "min" in the COD units instead (`ColdSCBopen.m` and `DCTopen.m`, line 93). Every built-in template uses seconds. **Version 4** follows version 2. This has not been put to the lab.
 
+### D-11
+
+Found 2026-12-23. The SCB strength is labelled MPa, but the number is about 21,000 times too large for that: 9,533 for the first sample file, where the load and the sample's size give 0.45 MPa. Version 2 multiplies by 21,036,021.444 (`FIfinder.m`, line 136), which is 1000 × 145.038². One 145.038 turns MPa into psi, so the conversion seems to be applied twice. The strength is shown on the screen of versions 2 and 3, but not on their reports, and no other result uses it. **Version 4** shows the same number. This has not been put to the lab.
+
 ## Things to know when comparing with old reports
 
 ### N-1
@@ -218,6 +223,10 @@ Found 2026-12-23. A four-channel template whose time is in minutes is never conv
 ### N-5
 
 **Inches in a template edited by hand.** Version 2 knows only `Inches` in two-channel templates and only `in` in four-channel ones. It reads any other spelling as millimetres, without a message. Versions 3 and 4 convert `in`, `inch` and `Inches` in both. The built-in templates and the choices on screen use the spelling version 2 knows.
+
+### N-6
+
+**The SCB chart marks the chosen inflection point twice.** Version 3 also draws it as one of the "Other candidate roots", because it compares the exact point with the nearest reading. Version 4 has the same marks and draws the chosen one on top. No number changes.
 
 ## Matched by reading the code only
 

@@ -19,4 +19,5 @@ def data_folder() -> Path:
     return base / "RAATPack4"
 
 
+TEMPLATES = Path(__file__).resolve().parents[1] / "data" / "templates"
 SCREENS = Path(__file__).resolve().parents[2] / "frontend" / "dist"

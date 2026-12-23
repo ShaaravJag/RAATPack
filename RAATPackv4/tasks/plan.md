@@ -86,14 +86,14 @@ Trusted calculations (1-15)
 
 **Phase 3. Running tests**
 
-- [ ] 23. Store machine files and results with their full record
-- [ ] 24. Bring in the file templates
-- [ ] 25. Load machine files and match them to samples
-- [ ] 26. Show IDEAL-CT results
-- [ ] 27. Add HT-IDT, Bond Strength and Beam Fatigue
-- [ ] 28. Look at the raw data behind a curve
+- [x] 23. Store machine files and results with their full record
+- [x] 24. Bring in the file templates
+- [x] 25. Load machine files and match them to samples
+- [x] 26. Show IDEAL-CT results
+- [x] 27. Add HT-IDT, Bond Strength and Beam Fatigue
+- [x] 28. Look at the raw data behind a curve
 - *Checkpoint E: first tests working*
-- [ ] 29. Add SCB with trimming and manual picks
+- [x] 29. Add SCB with trimming and manual picks
 - [ ] 30. Add Cold SCB and DCT
 - [ ] 31. Add Hamburg and APA
 - *Checkpoint F: nine tests working*

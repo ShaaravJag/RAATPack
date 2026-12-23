@@ -6,6 +6,7 @@ import PasteTable from "../components/PasteTable";
 import SampleLinks from "../components/SampleLinks";
 import SampleTable from "../components/SampleTable";
 import SheetTabs from "../components/SheetTabs";
+import Tests from "../components/Tests";
 import { useToast } from "../components/Toast";
 import { api } from "../lib/api";
 import { count, day } from "../lib/format";
@@ -87,6 +88,7 @@ export default function MixPage() {
             }} />}
         </div>
       </section>
+      <Tests mixId={id} samples={samples.data?.samples ?? []} />
     </div>
   );
 }

@@ -22,3 +22,9 @@ export function shown(value: number | null | undefined, decimals: number): strin
 }
 
 export const count = (n: number, thing: string) => `${n} ${thing}${n === 1 ? "" : "s"}`;
+
+/** A result rounded for the screen, as version 3 shows it. The saved value keeps every digit. */
+export function result(value: number | null | undefined, field: { decimals: number; scientific: boolean }): string {
+  if (value === null || value === undefined) return "–";
+  return field.scientific ? value.toExponential(2) : value.toFixed(field.decimals);
+}

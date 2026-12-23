@@ -4,8 +4,10 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import { ToastProvider } from "./components/Toast";
 import YourName from "./components/YourName";
 import { api, UNREACHABLE } from "./lib/api";
+import AddTest from "./pages/AddTest";
 import MixPage from "./pages/MixPage";
 import Mixes from "./pages/Mixes";
+import Templates from "./pages/Templates";
 
 export default function App() {
   const [name, setName] = useState<string | null>(null);      // null until the program answers
@@ -31,7 +33,8 @@ export default function App() {
       <div className="shell">
         <aside className="side">
           <div className="brand"><div className="mark">RA</div><div><b>RAAT-Pack</b><span>Version 4 · Rutgers Asphalt Pavement Lab</span></div></div>
-          <nav className="nav"><NavLink to="/" className={({ isActive }) => isActive || place.pathname.startsWith("/mix/") ? "active" : ""}>Mixes</NavLink></nav>
+          <nav className="nav"><NavLink to="/" className={({ isActive }) => isActive || place.pathname.startsWith("/mix/") ? "active" : ""}>Mixes</NavLink>
+            <NavLink to="/templates" className={({ isActive }) => isActive ? "active" : ""}>File templates</NavLink></nav>
           <div className="sidefoot">
             {unreachable ? "Not connected" : name === null ? "Connecting…" : name && (
               <>Saving as <b>{name}</b> <button className="link" onClick={() => setRenaming(true)}>Change</button></>)}
@@ -55,6 +58,8 @@ export default function App() {
                 : <Routes>
                     <Route path="/" element={<Mixes />} />
                     <Route path="/mix/:id" element={<MixPage />} />
+                    <Route path="/mix/:id/add-test" element={<AddTest />} />
+                    <Route path="/templates" element={<Templates />} />
                     <Route path="*" element={<Mixes />} />
                   </Routes>}
           </ErrorBoundary>

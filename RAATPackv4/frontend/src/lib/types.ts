@@ -35,3 +35,52 @@ export interface Preview {
   rows: PastedRow[]; problem: string; types: { type: string; kind: Kind; samples: number }[];
   columns: { field: string; heading: string }[];
 }
+
+/** A test that can be run, as the program lists it. Its main result comes first. `templates` are the ones named for it. */
+export interface Test {
+  id: string; name: string; standard: string; usually: Kind; template_kind: string; templates: string[]; x_label: string; y_label: string; about: string;
+  /** Points that can be chosen by hand, by the name the calculation uses, and whether the start of the curve can be trimmed. */
+  picks: Record<string, string>; trim: boolean;
+  dimensions: { key: string; label: string; required: boolean }[]; results: { key: string; label: string; decimals: number; scientific: boolean }[];
+}
+/** How version 2 corrects one column of readings. */
+export interface Correct { offset_start: number; negative: number; offset_end: number }
+export interface Template {
+  id: string; name: string; kind: string; builtin: boolean; columns: Record<string, number | null>; data_start: number | null; data_end: number | null;
+  delimiter: string; sheet: number | null; transforms: Record<string, Correct>; units: Record<string, string>;
+}
+/** What each kind of template reads. `corrections` names the readings each correction really changes. */
+export interface TemplateKind { name: string; tests: string; columns: Record<string, string>; corrections: Record<string, string>; units: Record<string, string[]> }
+export interface TemplateList { kinds: Record<string, TemplateKind>; templates: Template[]; added?: string }
+export interface TemplateTry {
+  sheets: string[]; rows: string[][]; problem: string; readings: number; x: number[]; y: number[]; x_label: string; y_label: string;
+  columns: { name: string; first: number; smallest: number; largest: number }[];
+}
+export interface Tests { tests: Test[]; templates: Template[] }
+/** How a machine file was read, before anything is saved. `sample` is only a suggestion from the file's name. `warning` says why the template looks wrong. */
+export interface FilePreview { name: string; problem: string; notes: string[]; warning: string; points: number; x: number[]; y: number[]; sample: string | null }
+
+type Dimensions = Record<string, number | null>;
+/** What the engineer gives for one file. The air voids are only used when there is no sample. */
+export interface Entered { sample: string | null; air_voids_pct: number | null; dimensions: Dimensions }
+/** Only what is sent is changed. */
+export type Correction = Partial<Entered> & { template?: string; picks?: Record<string, number | null>; trim_x?: number | null };
+export interface Change { field: string; old: string | number | null; new: string | number | null }
+/** One machine file and its newest result. `since` says what has changed about its sample after the result was saved. */
+export interface Run {
+  id: string; test: string; label: string; file_name: string; file_sha256: string; error: string; notes: string[]; since: string[];
+  inputs: { samples: { id: string; label: string; tab: string; kind: Kind }[]; air_voids: { pct: number | null; from: "" | "cut" | "compacted" | "typed" }; dimensions: Dimensions; template: Template | null;
+    picks: Record<string, number>; trim_x: number | null };
+  /** Its result is only an estimate until someone chooses a point on the curve. */
+  needs_pick: boolean;
+  values: Record<string, number | null>; at: string; person: string; program: string; calculations: string; made_with: string;
+  results: { at: string; person: string; changed: Change[]; main: number | null }[];
+}
+interface Drawing { series: Series[]; x_label: string; y_label: string }
+/** `differs`: calculating again from the stored file no longer gives the saved numbers. `warning`: why the template looks wrong. */
+export interface Chart extends Drawing {
+  overlays: Series[]; shade?: { name: string; x: number[]; y: number[] }; secondary: (Drawing & { title: string }) | null; log_x: boolean; log_y: boolean; differs: boolean; warning?: string;
+}
+/** What a correction would give. Nothing is saved. */
+export interface Tried { chart: Chart; values: Run["values"]; error: string }
+export interface Points { columns: string[]; total: number; step: number; rows: (number | null)[][] }
