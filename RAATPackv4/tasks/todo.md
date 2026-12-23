@@ -486,16 +486,16 @@ Suggest the parent from the number and ageing, and let the engineer confirm or c
 
 **Done when**
 
-- [ ] LTOA SCB/DCT 14 suggests LTOA 115 14, never the unaged 115 14
-- [ ] No match leaves the link empty, with no error
-- [ ] One compacted sample can have several cut samples
+- [x] LTOA SCB/DCT 14 suggests LTOA 115 14, never the unaged 115 14
+- [x] No match leaves the link empty, with no error
+- [x] One compacted sample can have several cut samples
 
 **Check by**
 
-- [ ] `python -m pytest -q tests/library/test_links.py`
+- [x] `python -m pytest -q tests/library/test_links.py`
 
 **Needs:** Task 20  
-**Files:** `backend/raatpack4/library/links.py`, `backend/raatpack4/api/samples.py`, `frontend/src/components/SampleLinks.tsx`, `backend/tests/library/test_links.py`  
+**Files:** `backend/raatpack4/library/links.py`, `backend/raatpack4/api/samples.py`, `frontend/src/components/SampleLinks.tsx`, `EditSample.tsx`, `backend/tests/library/test_links.py`, `frontend/tests/links.spec.ts`  
 **Size:** M  
 **Covers:** M-2
 

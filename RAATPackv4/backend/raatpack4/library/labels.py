@@ -21,8 +21,17 @@ def is_aged(sample_type: str) -> bool:
     return "ltoa" in sample_type.casefold()
 
 
+def is_whole_test(sample_type: str) -> bool:
+    """A test that is run on compacted samples as they are, such as IDEAL-CT."""
+    return _without_ageing(sample_type).replace(" ", "-") in NOT_CUT
+
+
+def _without_ageing(sample_type: str) -> str:
+    return re.sub(r"\bltoa\b", "", sample_type.casefold()).strip()
+
+
 def suggest_kind(sample_type: str) -> str:
     """"compacted" for a height such as 115, for a beam as it was compacted, or for a test on uncut samples. Otherwise "cut". The engineer confirms it."""
-    name = re.sub(r"\bltoa\b", "", sample_type.casefold()).strip()
+    name = _without_ageing(sample_type)
     height = re.fullmatch(r"\d+(\.\d+)?\s*(mm)?", name)
-    return "compacted" if height or name in ("beam", "beams") or name.replace(" ", "-") in NOT_CUT else "cut"
+    return "compacted" if height or name in ("beam", "beams") or is_whole_test(sample_type) else "cut"

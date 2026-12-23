@@ -43,6 +43,7 @@ class Values(Weights):
     gmb: Optional[float] = None
     air_voids_pct: Optional[float] = None
     extra: Optional[Dict[str, str]] = None
+    cut_from: Optional[str] = None
 
 
 @router.get("/mixes/{mix_id}/samples")
@@ -79,6 +80,15 @@ def remove(request: Request, mix_id: str, body: Chosen):
 @router.patch("/mixes/{mix_id}/samples/{sample_id}")
 def change(request: Request, mix_id: str, sample_id: str, body: Values):
     return _with_types(samples.change(library(request), mix_id, sample_id, who(request), body.model_dump(exclude_unset=True)))
+
+
+class Links(BaseModel):
+    links: Dict[str, str]           # cut sample -> compacted sample, exactly as they were shown
+
+
+@router.post("/mixes/{mix_id}/samples/links")
+def link(request: Request, mix_id: str, body: Links):
+    return _with_types(samples.link(library(request), mix_id, who(request), body.links))
 
 
 @router.post("/weights")

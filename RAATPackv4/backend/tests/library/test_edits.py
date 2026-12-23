@@ -33,8 +33,10 @@ def test_every_field_can_be_changed_and_nothing_else_moves(mix, field, new, was,
     before = samples(*mix)
     after = change(*mix, before[0]["id"], "B", {field: new})
     assert after[0][field] == now
-    same = [k for k in before[0] if k not in (field, "label", "notes", "edits")]
-    assert {k: after[0][k] for k in same} == {k: before[0][k] for k in same} and after[1:] == before[1:]
+    same = [k for k in before[0] if k not in (field, "label", "notes", "edits", "cut_from_suggested")]
+    assert {k: after[0][k] for k in same} == {k: before[0][k] for k in same}
+    # A suggested match is worked out from the names and never stored, so it may differ. Everything stored may not.
+    assert [{**s, "cut_from_suggested": None} for s in after[1:]] == [{**s, "cut_from_suggested": None} for s in before[1:]]
     text = None if now is None else str(now)
     assert [(e["person"], e["field"], e["old"], e["new"]) for e in after[0]["edits"]] == [("B", field, was, text)]
     last = mix[0].history(mix[1])[-1]

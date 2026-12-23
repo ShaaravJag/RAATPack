@@ -37,5 +37,6 @@ export const api = {
   changeSample: (mix: string, sample: string, values: Values) => call<Samples>("PATCH", `/mixes/${mix}/samples/${sample}`, values),
   addSample: (mix: string, values: Values) => call<Samples>("POST", `/mixes/${mix}/samples/typed`, values),
   removeSamples: (mix: string, samples: string[]) => call<Samples>("POST", `/mixes/${mix}/samples/remove`, { samples }),
+  linkSamples: (mix: string, links: Record<string, string>) => call<Samples>("POST", `/mixes/${mix}/samples/links`, { links }),
   fromWeights: (weights: Partial<Numbers>) => call<FromWeights>("POST", "/weights", weights),
 };

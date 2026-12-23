@@ -175,3 +175,8 @@ dialog.modal{display:block;color:inherit;margin:auto;width:min(860px,94vw)} dial
 /* The air voids are the last column, so the table is kept narrow enough to show them on a small window. */
 table.samples thead th,table.samples thead th.n{white-space:normal;vertical-align:bottom;min-width:3.6em}
 @media (max-width:1150px){table.samples th,table.samples td{padding:6px 5px} .shell{grid-template-columns:190px 1fr}}
+.from{display:block;font-size:.78rem;font-weight:400;color:var(--muted)}
+h3[tabindex]:focus{outline:none}
+.matches{border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;gap:8px} .matches h3{margin:0}
+.matches ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:2px 16px}
+.matches label{display:flex;gap:8px;align-items:center;padding:4px 0;cursor:pointer}

@@ -22,7 +22,7 @@ export default function SampleTable({ data, edit }: { data: { samples: Sample[];
     const extras = extraNames(data.samples.filter(s => s.kind === kind));
     return (
       <div key={kind} className="col">
-        <h3 id={kind}>{TITLES[kind]}</h3>
+        <h3 id={kind} tabIndex={-1}>{TITLES[kind]}</h3>
         <div className="tw"><table className="t samples" aria-labelledby={kind}>
           <thead><tr><th>Sample</th><th><span className="sronly">Edit</span></th>
             {COLUMNS.map(c => <th className="n" key={c.field}>{c.name}{c.unit && <span className="unit"> ({c.unit})</span>}</th>)}
@@ -30,7 +30,7 @@ export default function SampleTable({ data, edit }: { data: { samples: Sample[];
           <tbody>{types.map(t => (
             <Fragment key={t.type}>
               {t.samples.map(id => byId.get(id)!).map(s => (
-                <Fragment key={s.id}><tr className={s.notes.length ? "note" : ""}><th scope="row">{s.label}</th>
+                <Fragment key={s.id}><tr className={s.notes.length ? "note" : ""}><th scope="row">{s.label}{s.cut_from && <span className="from"> from {byId.get(s.cut_from)?.label}</span>}</th>
                   <td className="act"><button className="btn sm" onClick={() => edit(s)} aria-label={`Edit ${s.label}`}>Edit</button>
                     {!!s.edits.length && <span className="tag">Edited</span>}</td>
                   {COLUMNS.map(c => {

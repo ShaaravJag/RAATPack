@@ -9,8 +9,8 @@ from .. import __version__
 from ..added import air_voids
 from ..engine.run import column_statistics
 from ..paste import table as paste
-from . import labels
-from .errors import LibraryError, NotFound
+from . import labels, links
+from .errors import LibraryError
 from .store import Library, _mix, new_id, now, record, same_as
 
 KINDS = ("compacted", "cut")
@@ -27,7 +27,9 @@ def samples(library: Library, mix_id: str) -> List[Dict[str, Any]]:
         edits: Dict[str, List[Dict[str, Any]]] = {}
         for h in db.execute("SELECT * FROM history WHERE mix_id = ? AND action = ? ORDER BY id", [mix_id, CHANGED]):
             edits.setdefault(h["sample_id"], []).append({k: h[k] for k in ("at", "person", "field", "old", "new")})
-        return [_shown(r, edits.get(r["id"], [])) for r in db.execute("SELECT * FROM sample WHERE mix_id = ? ORDER BY position", [mix_id])]
+        found = [_shown(r, edits.get(r["id"], [])) for r in db.execute("SELECT * FROM sample WHERE mix_id = ? ORDER BY position", [mix_id])]
+        suggested = links.suggest(found, links.settled(db, mix_id))
+        return [{**s, "cut_from_suggested": suggested.get(s["id"])} for s in found]
 
 
 def tabs(found: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -103,10 +105,11 @@ def change(library: Library, mix_id: str, sample_id: str, person: str, values: M
 
     values: any of NAMES and paste.NUMBERS, and "extra" for the columns beside the table. Other values stay as they are,
     so changing a weight never changes the specific gravity or the air voids by itself (SPEC P-7).
+    "cut_from" is the compacted sample a cut one came from, or None to say it came from none of them.
     """
     with library.open() as db:
         _mix(db, mix_id)
-        row = _sample(db, mix_id, sample_id)
+        row = links.row(db, mix_id, sample_id)
         before = {k: row[k] for k in FIELDS}
         after, key = _checked(db, mix_id, {**before, **{k: v for k, v in values.items() if k in before}}, sample_id)
         extra = json.loads(row["extra"])
@@ -119,6 +122,19 @@ def change(library: Library, mix_id: str, sample_id: str, person: str, values: M
         if changes:
             db.execute(f"UPDATE sample SET {', '.join(f'{name} = ?' for name in FIELDS)}, extra = ?, same_as = ? WHERE id = ?",
                        [*(after[name] for name in FIELDS), json.dumps({**extra, **beside}, ensure_ascii=False), key, sample_id])
+        links.drop_broken(db, mix_id, person, at)
+        if "cut_from" in values:
+            links.save(db, mix_id, person, sample_id, values["cut_from"], at)
+    return samples(library, mix_id)
+
+
+def link(library: Library, mix_id: str, person: str, pairs: Mapping[str, str]) -> List[Dict[str, Any]]:
+    """Link cut samples to the compacted ones they came from, all of them or none. pairs: cut sample -> compacted sample."""
+    at = now()
+    with library.open() as db:
+        _mix(db, mix_id)
+        for cut, compacted in pairs.items():
+            links.save(db, mix_id, person, cut, compacted, at)
     return samples(library, mix_id)
 
 
@@ -140,18 +156,12 @@ def remove(library: Library, mix_id: str, sample_ids: Collection[str], person: s
     with library.open() as db:
         _mix(db, mix_id)
         for sample_id in sample_ids:
-            row = _sample(db, mix_id, sample_id)
-            had = {**{k: row[k] for k in (*FIELDS, "paste_id", "paste_line")}, "extra": json.loads(row["extra"])}
+            row = links.row(db, mix_id, sample_id)
+            links.drop_from(db, mix_id, person, sample_id)
+            had = {**{k: row[k] for k in (*FIELDS, "cut_from", "paste_id", "paste_line")}, "extra": json.loads(row["extra"])}
             record(db, mix_id, person, "Removed a sample", sample_id=sample_id, old=json.dumps(had, ensure_ascii=False))
             db.execute("DELETE FROM sample WHERE id = ?", [sample_id])
     return samples(library, mix_id)
-
-
-def _sample(db, mix_id: str, sample_id: str):
-    row = db.execute("SELECT * FROM sample WHERE id = ? AND mix_id = ?", [sample_id, mix_id]).fetchone()
-    if row is None:
-        raise NotFound("This sample is not in the mix.")
-    return row
 
 
 def _checked(db, mix_id: str, values: Dict[str, Any], sample_id: str = "") -> Tuple[Dict[str, Any], str]:

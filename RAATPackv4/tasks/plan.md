@@ -82,7 +82,7 @@ Trusted calculations (1-15)
 - *Checkpoint D: your table goes in*
 - [x] 21. Type and edit samples by hand
 - [x] 21a. A tab for each compaction sheet
-- [ ] 22. Link cut samples to their compacted samples
+- [x] 22. Link cut samples to their compacted samples
 
 **Phase 3. Running tests**
 

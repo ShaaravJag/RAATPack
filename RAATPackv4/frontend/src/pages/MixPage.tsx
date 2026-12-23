@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import EditSample from "../components/EditSample";
 import MixForm from "../components/MixForm";
 import PasteTable from "../components/PasteTable";
+import SampleLinks from "../components/SampleLinks";
 import SampleTable from "../components/SampleTable";
 import SheetTabs from "../components/SheetTabs";
 import { useToast } from "../components/Toast";
@@ -71,12 +72,14 @@ export default function MixPage() {
           {tab && here && !pasting && <div id="sheet" role="tabpanel" aria-labelledby={`tab-${tab.tab}`} className="col">
             {pasted?.tab === tab.tab && <div className="alert ok row" role="status"><span>{count(pasted.samples.length, "sample")} saved in {tab.name}.</span>
               <button className="btn sm" onClick={undoPaste}>Undo this paste</button></div>}
+            <SampleLinks key={tab.tab} mixId={id} samples={here.samples} saved={async (_, linked) => {
+              await samples.again(); say(`${count(linked, "sample")} linked`); document.getElementById("cut")?.focus(); }} />
             {here.samples.length ? <SampleTable data={here} edit={setCorrecting} /> : (
               <div className="empty col center"><span>Nothing in {tab.name} yet. Copy the table from that sheet in Excel and paste it here.</span>
                 <div className="row"><button className="btn primary" onClick={() => setPasting(true)}>Paste samples</button>
                   <button className="btn" onClick={() => setCorrecting("new")}>Add a sample</button></div></div>)}
           </div>}
-          {tab && correcting && <EditSample mixId={id} sample={correcting === "new" ? null : correcting} tab={tab} tabs={tabs} close={() => setCorrecting(null)}
+          {tab && correcting && <EditSample mixId={id} sample={correcting === "new" ? null : correcting} samples={samples.data!.samples} tab={tab} tabs={tabs} close={() => setCorrecting(null)}
             saved={(after, removed) => {
               const now = correcting === "new" ? after.samples[after.samples.length - 1] : after.samples.find(s => s.id === correcting.id) ?? correcting;
               samples.again(); setCorrecting(null); setPasted(null);

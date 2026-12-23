@@ -14,15 +14,16 @@ export type Numbers = Record<NumberField, number | null>;
 
 /** One corrected value. A column beside the table is named "extra:" and its heading. */
 export interface Edit { at: string; person: string; field: string; old: string | null; new: string | null }
+/** cut_from is the compacted sample a cut one came from. A suggestion is only a match by number and ageing, waiting for a person to confirm it. */
 export interface Sample extends Numbers {
-  id: string; tab: string; edits: Edit[]; kind: Kind; type: string; number: string; label: string; cut_from: string | null; extra: Record<string, string>; notes: string[];
+  id: string; tab: string; edits: Edit[]; kind: Kind; type: string; number: string; label: string; cut_from: string | null; cut_from_suggested: string | null; extra: Record<string, string>; notes: string[];
 }
 export interface SampleType { tab: string; kind: Kind; type: string; samples: string[]; with_air_voids: number; average: number | null; sd: number | null }
 /** One tab for each compaction sheet: "62", "115", "170" and "beams". */
 export interface Tab { tab: string; name: string; samples: number }
 export interface Samples { samples: Sample[]; types: SampleType[]; tabs: Tab[] }
 /** Any values of a sample. For a correction, only the ones that change. */
-export interface Values extends Partial<Numbers> { tab?: string; kind?: Kind; type?: string; number?: string; extra?: Record<string, string> }
+export interface Values extends Partial<Numbers> { tab?: string; kind?: Kind; type?: string; number?: string; extra?: Record<string, string>; cut_from?: string | null }
 export interface FromWeights { impossible: string; gmb: number | null; air_voids_pct: number | null }
 
 /** One pasted row: a sample, or a row that was left out and why. */

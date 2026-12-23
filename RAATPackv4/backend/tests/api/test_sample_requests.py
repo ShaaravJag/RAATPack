@@ -44,3 +44,14 @@ def test_what_the_weights_give(ask):
     assert ask.post("/api/weights", json={**weights, "gmm": None}).json() == {"impossible": "", "gmb": 2.246, "air_voids_pct": None}
     assert ask.post("/api/weights", json={"dry_g": 4491}).json() == {"impossible": "", "gmb": None, "air_voids_pct": None}
     assert "larger than the weight in water" in ask.post("/api/weights", json={**weights, "surface_dry_g": 2000}).json()["impossible"]
+
+
+def test_a_suggested_match_is_confirmed_or_answered_with_none(ask):
+    def put(kind, sample_type, number):
+        return ask.post(ask.at + "/typed", json={"tab": "115", "kind": kind, "type": sample_type, "number": number}).json()["samples"][-1]
+    whole, cut, other = put("compacted", "115", "1"), put("cut", "SCB/DCT", "1"), put("cut", "OVERLAY", "1")
+    assert (cut["cut_from"], cut["cut_from_suggested"]) == (None, whole["id"])
+    found = ask.post(ask.at + "/links", json={"links": {cut["id"]: whole["id"]}}).json()["samples"]
+    assert [(s["cut_from"], s["cut_from_suggested"]) for s in found] == [(None, None), (whole["id"], None), (None, whole["id"])]
+    assert ask.patch(f"{ask.at}/{other['id']}", json={"gmm": 2.5}).json()["samples"][2]["cut_from_suggested"] == whole["id"]     # not answered yet
+    assert ask.patch(f"{ask.at}/{other['id']}", json={"cut_from": None}).json()["samples"][2]["cut_from_suggested"] is None
