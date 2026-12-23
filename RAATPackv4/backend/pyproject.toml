@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "raatpack4"
+version = "4.0.0.dev0"
+description = "Rutgers Asphalt Analysis Tool-Pack, version 4"
+requires-python = "==3.12.*"
+# Exact versions live in requirements.lock. Fitted results can shift slightly between library
+# versions, so nothing here is allowed to pick its own (SPEC C-5).
+dynamic = ["dependencies"]
+
+[tool.setuptools.dynamic]
+dependencies = { file = ["requirements.lock"] }
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["raatpack4*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

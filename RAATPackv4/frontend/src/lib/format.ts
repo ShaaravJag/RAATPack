@@ -1,0 +1,24 @@
+/** "23 Dec 2026", in the reader's own time zone. */
+export function day(when: string): string {
+  return new Date(when).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
+/** "23 Dec 2026, 14:05", in the reader's own time zone. */
+export function time(when: string): string {
+  return `${day(when)}, ${new Date(when).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`;
+}
+
+/** A typed number. Blank gives null; anything that is not a number gives undefined. */
+export function typedNumber(text: string): number | null | undefined {
+  const t = text.trim();
+  if (!t) return null;
+  return /^[+-]?(\d+\.?\d*|\.\d+)$/.test(t) ? Number(t) : undefined;
+}
+
+/** A number with at least this many decimals. Digits beyond that are shown too, never rounded away. */
+export function shown(value: number | null | undefined, decimals: number): string {
+  if (value === null || value === undefined) return "";
+  return value.toFixed(Math.max(decimals, String(value).split(".")[1]?.length ?? 0));
+}
+
+export const count = (n: number, thing: string) => `${n} ${thing}${n === 1 ? "" : "s"}`;
