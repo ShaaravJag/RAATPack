@@ -1,13 +1,12 @@
-import { execFileSync } from "node:child_process";
 import { readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { demo, load, ready, sample } from "./demo";
-import { expect, PYTHON, test, type Program } from "./program";
+import { expect, python, test, type Program } from "./program";
 
 const SCB = { dimensions: { thickness_mm: 50, ligament_mm: 59 } };
 /** Change a saved result outside the program, which itself never does that. */
-const byHand = (program: Program, change: string, column = "outcome", which = "test = 'scb'") => execFileSync(PYTHON, ["-c", `
+const byHand = (program: Program, change: string, column = "outcome", which = "test = 'scb'") => python("-c", `
 import json, sqlite3, sys
 db = sqlite3.connect(sys.argv[1])
 [trigger] = db.execute("SELECT sql FROM sqlite_master WHERE name = 'a_result_is_never_changed'").fetchone()
@@ -16,7 +15,7 @@ db.execute("DROP TRIGGER a_result_is_never_changed")
 v = json.loads(text) if text[0] in "{[" else text
 ${change}
 db.execute("UPDATE result SET ${column} = ? WHERE id = ?", [v if isinstance(v, str) else json.dumps(v), id])
-db.execute(trigger); db.commit()`, join(program.folder, "mixes.db")]);
+db.execute(trigger); db.commit()`, join(program.folder, "mixes.db"));
 const open = async (page: Page, mix: { id: string }) => { await page.goto(`/#/mix/${mix.id}`); await page.getByRole("button", { name: "Recheck", exact: true }).click(); return page.getByRole("region", { name: "Recheck", exact: true }); };
 
 test("an untouched mix passes, with every result listed", async ({ page, program }) => {
@@ -40,7 +39,7 @@ test("an untouched mix passes, with every result listed", async ({ page, program
 
 test("a changed number is named, with both numbers and the size of the difference", async ({ page, program }) => {
   const mix = await program.withMix("Example"), [run] = await load(program, mix, "scb", demo("SCB").slice(0, 2), [SCB, SCB]);
-  byHand(program, "v['flexibility_index'] *= 1.005");
+  await byHand(program, "v['flexibility_index'] *= 1.005");
   const panel = await open(page, mix), index = run.values.flexibility_index;
   await expect(panel.getByRole("alert")).toContainText("Of 2 saved results, 1 no longer gives the saved numbers.");
   const row = panel.getByRole("row", { name: /^Flexibility Index \(FI\)/ });
@@ -52,8 +51,8 @@ test("a changed number is named, with both numbers and the size of the differenc
 test("small differences from another computer are shown and are not an error", async ({ page, program }) => {
   const mix = await program.withMix("Example");
   await load(program, mix, "scb", demo("SCB").slice(0, 2), [SCB, SCB]);
-  byHand(program, "v['flexibility_index'] *= 1 + 3e-12");
-  byHand(program, "v = 'Python 3.12, NumPy 2, SciPy 1, Windows AMD64'", "made_with");
+  await byHand(program, "v['flexibility_index'] *= 1 + 3e-12");
+  await byHand(program, "v = 'Python 3.12, NumPy 2, SciPy 1, Windows AMD64'", "made_with");
   const panel = await open(page, mix);
   await expect(panel.getByRole("status")).toContainText("Of 2 saved results, 1 is the same to the last digit. The other one differs only in the last digits, by at most 3 × 10⁻¹⁰ %.");
   await expect(panel.getByRole("alert")).toHaveCount(0);

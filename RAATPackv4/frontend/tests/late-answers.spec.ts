@@ -1,5 +1,6 @@
 import { demo, load, sample } from "./demo";
 import { expect, test } from "./program";
+import { SLOWER } from "./slower";
 
 const SIZES = { dimensions: { diameter_mm: 150, thickness_mm: 62 } };
 
@@ -46,7 +47,7 @@ test("two quick changes to samples both stay when the answer to the first comes 
     await expect(page.getByRole("dialog")).toBeHidden();
   }
   await expect(row("2")).toContainText("6.4");
-  await expect.poll(() => late, { timeout: 8000 }).toBe(true);
+  await expect.poll(() => late, { timeout: 8000 * SLOWER }).toBe(true);
   await page.waitForTimeout(300);
   await expect(row("1")).toContainText("6.1");
   await expect(row("2")).toContainText("6.4");

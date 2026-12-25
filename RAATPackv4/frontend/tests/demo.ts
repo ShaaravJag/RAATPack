@@ -1,16 +1,15 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
-import { execFileSync } from "node:child_process";
-import { BACKEND, expect, PYTHON, type Program } from "./program";
+import { expect, python, type Program } from "./program";
 
 const DEMO = resolve("../../Demo Data");
 /** The lab's sample files for one test, in order. */
 export const demo = (folder: string) => readdirSync(join(DEMO, folder)).filter(f => /^[^~.].*\.(csv|xlsx)$/i.test(f)).sort().map(f => join(DEMO, folder, f));
 
 /** A Hamburg sample file that stops early: nothing after that pass. */
-export function stopped(program: Program, file: string, passes: number): string {
+export async function stopped(program: Program, file: string, passes: number): Promise<string> {
   const target = join(program.folder, `stopped at ${passes}.xlsx`);
-  execFileSync(PYTHON, ["-W", "ignore", "-m", "scripts.shorten_hamburg", file, target, String(passes)], { cwd: BACKEND });
+  await python("-W", "ignore", "-m", "scripts.shorten_hamburg", file, target, String(passes));
   return target;
 }
 

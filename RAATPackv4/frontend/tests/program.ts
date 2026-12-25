@@ -1,11 +1,15 @@
-import { ChildProcess, spawn } from "node:child_process";
+import { ChildProcess, execFile, spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { promisify } from "node:util";
 import { test as base } from "@playwright/test";
 
 export const BACKEND = resolve("../backend");       // the tests are run from the frontend folder
-export const PYTHON = [".venv/bin/python", ".venv/Scripts/python.exe"].map(p => join(BACKEND, p)).find(existsSync) ?? "python";
+const PYTHON = [".venv/bin/python", ".venv/Scripts/python.exe", "../build/.venv/bin/python", "../build/.venv/Scripts/python.exe"].map(p => join(BACKEND, p)).find(existsSync) ?? "python";
+/** Something the tests do apart from the program. It is waited for in the background: while the tests stand still, the program closes
+ *  their connection to it after five seconds, and the next request fails. */
+export const python = async (...given: string[]) => (await promisify(execFile)(PYTHON, given, { cwd: BACKEND, maxBuffer: 1e8 })).stdout;
 
 // The same tests can try the packaged program: RAATPACK4_APP=../build/dist/RAATPack4.app/Contents/MacOS/RAATPack4 npx playwright test
 const APP = process.env.RAATPACK4_APP;

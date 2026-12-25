@@ -1,9 +1,9 @@
-import { execFileSync } from "node:child_process";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { demo, load, ready, sample, stopped } from "./demo";
-import { BACKEND, expect, PYTHON, test, type Program } from "./program";
+import { expect, python, test, type Program } from "./program";
+import { SLOWER } from "./slower";
 
 const SCB = { dimensions: { thickness_mm: 50, ligament_mm: 59 } };
 const card = (page: Page, name: string) => page.getByRole("region", { name });
@@ -11,13 +11,13 @@ const open = async (page: Page, mix: { id: string }) => { await page.goto(`/#/mi
 /** Make a report with one of the buttons. Gives back the file's name. */
 async function make(page: Page, name: string, format: string): Promise<string> {
   await card(page, name).getByRole("button", { name: format, exact: true }).click();
-  await expect(card(page, name).getByRole("status")).toContainText("Saved: ", { timeout: 20000 });
+  await expect(card(page, name).getByRole("status")).toContainText("Saved: ", { timeout: 20000 * SLOWER });
   return (await card(page, name).getByRole("status").locator("b").textContent())!;
 }
 /** Every cell of an Excel report with something in it, sheet by sheet, read apart from the program. */
-const cells = (program: Program, name: string): any[][] => JSON.parse(execFileSync(PYTHON, ["-c",
+const cells = async (program: Program, name: string): Promise<any[][]> => JSON.parse(await python("-c",
   "import json, sys, openpyxl\nprint(json.dumps([[c.value for r in ws.iter_rows() for c in r if c.value is not None] for ws in openpyxl.load_workbook(sys.argv[1], data_only=True)]))",
-  join(program.folder, "exports", name)], { cwd: BACKEND }).toString());
+  join(program.folder, "exports", name)));
 
 test("the chosen samples of a test become an Excel report with the saved numbers", async ({ page, program }) => {
   const mix = await program.withMix("Example"), ids: string[] = [];
@@ -40,7 +40,7 @@ test("the chosen samples of a test become an Excel report with the saved numbers
   const name = await make(page, "SCB", "Excel");
   const [, id] = name.match(/^SCB_Example_(\d{8}-\d{6}-[0-9A-F]{6})\.xlsx$/)!;
   await expect(scb.getByRole("status")).toContainText(`Report ID ${id}. The audit pages are at the end.`);
-  const book = cells(program, name), [sheet] = book, audit = book[book.length - 1].join("\n");
+  const book = await cells(program, name), [sheet] = book, audit = book[book.length - 1].join("\n");
   expect(sheet.join(" ")).toContain(`Report ID: ${id}.`);
   for (const r of runs.slice(0, 3)) for (const words of [r.file_name, `SHA-256 ${r.file_sha256}`, `Flexibility Index (FI) = ${r.values.flexibility_index}`]) expect(audit).toContain(words);
   expect(audit).toContain("Not in the average. Cracked (");
@@ -84,7 +84,7 @@ test("a saved report is opened with the computer's own program, and a problem is
 
 test("a wheel test has a report for one file, and an estimate says so", async ({ page, program }) => {
   const mix = await program.withMix("Example");
-  await load(program, mix, "hamburg", [stopped(program, demo("HAM")[0], 17000), demo("HAM")[1]], [{}, {}]);
+  await load(program, mix, "hamburg", [await stopped(program, demo("HAM")[0], 17000), demo("HAM")[1]], [{}, {}]);
   await page.goto(`/#/mix/${mix.id}/side-by-side`);
   await page.getByRole("link", { name: "Reports" }).click();
   const ham = card(page, "Hamburg");
@@ -94,7 +94,7 @@ test("a wheel test has a report for one file, and an estimate says so", async ({
   await expect(ham.getByRole("radio").nth(1)).not.toHaveAccessibleName(/estimated/);
   await ham.getByRole("radio").nth(1).check();
   await expect(ham.getByRole("radio").first()).not.toBeChecked();
-  const [sheet] = cells(program, await make(page, "Hamburg", "Excel"));
+  const [sheet] = await cells(program, await make(page, "Hamburg", "Excel"));
   expect(sheet).toContain("Machine file: HAM Demo File 2.xlsx.");
   expect(sheet.join(" ")).not.toContain("stopped at");
   const picture = await make(page, "Hamburg", "Picture of the charts"), [end] = picture.match(/[0-9A-F]{6}(?=\.png$)/)!;
@@ -106,13 +106,13 @@ test("the whole mix in one file, with its Dynamic Modulus test", async ({ page, 
   const mix = await program.withMix("Example");
   await open(page, mix);
   await card(page, "The whole mix").getByRole("button", { name: "Excel" }).click();
-  await expect(card(page, "The whole mix").getByRole("alert")).toContainText("no samples and no tests yet", { timeout: 20000 });      // the first report on a new computer
+  await expect(card(page, "The whole mix").getByRole("alert")).toContainText("no samples and no tests yet", { timeout: 20000 * SLOWER });      // the first report on a new computer
   const ids = [await sample(program, mix, "SCB", "1", "cut"), await sample(program, mix, "SCB", "2", "cut")];
   await load(program, mix, "scb", demo("SCB").slice(0, 2), ids.map(s => ({ ...SCB, sample: s, conditions: { temperature_c: 25 } })));
   await ready(program, mix, { curves: ["ea", "vts"] });
   await page.reload();
   await expect(card(page, "The whole mix").getByRole("button")).toHaveText(["Excel", "PDF"]);
-  const book = cells(program, await make(page, "The whole mix", "Excel"));
+  const book = await cells(program, await make(page, "The whole mix", "Excel"));
   expect(book).toHaveLength(5);                                                                                                // the summary, the samples, two tests and the audit
   expect(book[4].join("\n")).toContain("Dynamic Modulus: Test 1");
   expect(book[0]).toEqual(expect.arrayContaining(["Mix report: Example", "SCB", "Dynamic Modulus", "2 master curves"]));

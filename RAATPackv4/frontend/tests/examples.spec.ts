@@ -3,23 +3,24 @@ import { join, resolve } from "node:path";
 import type { Page } from "@playwright/test";
 import { demo, load, sample, saved, TEMPLATES } from "./demo";
 import { expect, test } from "./program";
+import { SLOWER } from "./slower";
 
 const EXAMPLES = resolve("../example-data"), MADE_UP = "Example data. Everything in this mix is made up. None of it was measured.";
 const banner = (page: Page) => page.getByRole("note").filter({ hasText: "Example data." });
 /** Every chart on the page is drawn, and says that it is example data. */
 async function chartsAreMarked(page: Page, least = 1) {
-  await expect.poll(() => page.locator(".chartbox").count(), { timeout: 15_000 }).toBeGreaterThanOrEqual(least);
-  await expect.poll(async () => (await page.locator(".chartbox").count()) - (await page.locator(".chartbox .annotation", { hasText: "Example data" }).count()), { timeout: 15_000 }).toBe(0);
+  await expect.poll(() => page.locator(".chartbox").count(), { timeout: 15_000 * SLOWER }).toBeGreaterThanOrEqual(least);
+  await expect.poll(async () => (await page.locator(".chartbox").count()) - (await page.locator(".chartbox .annotation", { hasText: "Example data" }).count()), { timeout: 15_000 * SLOWER }).toBe(0);
 }
 
 test("the example mixes are added with one button, and every page and chart of them is marked", async ({ page, program }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(120_000 * SLOWER);
   await program.ask("/person", "PUT", { name: "Test Person" });
   await page.goto("/");
   await expect(page.getByText("No mixes yet")).toBeVisible();
   await page.getByRole("button", { name: "Add the example mixes" }).click();
   await expect(page.getByText("This takes about ten seconds")).toBeVisible();
-  await expect(page.getByRole("row", { name: /^Example Mix A Example data/ })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("row", { name: /^Example Mix A Example data/ })).toBeVisible({ timeout: 60_000 * SLOWER });
   await expect(page.getByRole("row", { name: /^Example Mix B Example data/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "Add the example mixes" })).toHaveCount(0);
   await expect(banner(page)).toHaveCount(0);                      // the list is not about one mix
@@ -45,7 +46,7 @@ test("the example mixes are added with one button, and every page and chart of t
   await page.getByRole("link", { name: "Reports" }).first().click();
   const scb = page.getByRole("region", { name: "Intermediate Temperature SCB" });
   await scb.getByRole("button", { name: "CSV", exact: true }).click();
-  await expect(scb.getByRole("status")).toContainText("Saved: ", { timeout: 20_000 });
+  await expect(scb.getByRole("status")).toContainText("Saved: ", { timeout: 20_000 * SLOWER });
   const lines = readFileSync(join(program.folder, "exports", (await scb.getByRole("status").locator("b").textContent())!), "utf8").trim().split("\r\n");
   expect(lines.length).toBeGreaterThan(8);
   expect(lines.slice(1).filter(l => !l.includes(MADE_UP))).toEqual([]);

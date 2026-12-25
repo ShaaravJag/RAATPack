@@ -57,7 +57,7 @@ test("the rut is in view, also with many samples of different types and a small 
   const mix = await program.withMix("Example");
   const ids = [];
   for (const [type, n, voids] of [["OVERLAY", "5", 6.4], ["SCB/DCT", "12", 6.3], ["SCB/DCT", "13", 6.2], ["LTOA SCB/DCT", "14", 7]] as const) ids.push(await sample(program, mix, type, n, "cut", voids, "115"));
-  await load(program, mix, "hamburg", [stopped(program, HAM[0], 17000)], [{ samples: ids }]);
+  await load(program, mix, "hamburg", [await stopped(program, HAM[0], 17000)], [{ samples: ids }]);
   await load(program, mix, "apa", [APA[0]], [{ samples: ids }]);
   await page.setViewportSize({ width: 1100, height: 900 });
   await page.goto(`/#/mix/${mix.id}`);
@@ -71,7 +71,7 @@ test("the rut is in view, also with many samples of different types and a small 
 });
 
 test("a Hamburg test that stopped early never shows its rut without saying so", async ({ page, program }) => {
-  const mix = await program.withMix("Example"), file = stopped(program, HAM[0], 17000);
+  const mix = await program.withMix("Example"), file = await stopped(program, HAM[0], 17000);
   await page.goto(`/#/mix/${mix.id}/add-test?test=hamburg`);
   await page.locator("input[type=file]").setInputFiles(file);
   await expect(page.getByRole("alert")).toContainText("Check stopped at 17000.xlsx. The rut of the left wheel at 20,000 passes is estimated at 1.65 mm, but 3.72 mm was already measured by pass 16,996.");
@@ -102,7 +102,7 @@ test("a Hamburg test that stopped early never shows its rut without saying so", 
 
 test("a rut that version 2 would not print reads Max rut", async ({ page, program }) => {
   const mix = await program.withMix("Example");
-  await load(program, mix, "hamburg", [stopped(program, HAM[0], 16000)], NONE);
+  await load(program, mix, "hamburg", [await stopped(program, HAM[0], 16000)], NONE);
   await page.goto(`/#/mix/${mix.id}`);
   const rows = page.getByRole("table", { name: "Hamburg results" }).getByRole("row");
   for (const n of [1, 2, 3]) await expect(rows.nth(n)).toContainText("Max rutestimated beyond the test");

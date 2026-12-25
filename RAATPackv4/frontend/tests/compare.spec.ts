@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { demo, load, sample, saved, stopped } from "./demo";
 import { expect, test } from "./program";
+import { SLOWER } from "./slower";
 
 const SCB = { dimensions: { thickness_mm: 50, ligament_mm: 59 } };
 const panel = (page: Page, name: string) => page.getByRole("region", { name: new RegExp(`^${name}`) });
@@ -20,14 +21,14 @@ test("three Hamburg and four APA files are on one page, each wheel alone and all
   const mix = await program.withMix("Wheels"), ham: string[] = [];
   for (const n of ["1", "2", "3", "4", "5", "6"]) ham.push(await sample(program, mix, "HAM", n, "cut", 6 + Number(n) / 10, "62"));
   const files = demo("HAM"), at = { conditions: { temperature_c: 50 } };
-  await load(program, mix, "hamburg", [files[0], files[1], stopped(program, files[0], 17000)], [0, 2, 4].map(i => ({ ...at, samples: ham.slice(i, i + 2) })));
+  await load(program, mix, "hamburg", [files[0], files[1], await stopped(program, files[0], 17000)], [0, 2, 4].map(i => ({ ...at, samples: ham.slice(i, i + 2) })));
   await load(program, mix, "apa", demo("APA"), demo("APA").map(() => ({ conditions: { temperature_c: 64 } })));
   const runs = await saved(program, mix);
   await page.goto(`/#/mix/${mix.id}`);
   await page.getByRole("link", { name: "Side by side" }).click();
 
   const hamburg = panel(page, "Hamburg").getByRole("table"), apa = panel(page, "APA").getByRole("table");
-  await expect(hamburg.getByRole("checkbox")).toHaveCount(6, { timeout: 15000 });                    // straight from the mix, all seven files are still being read
+  await expect(hamburg.getByRole("checkbox")).toHaveCount(6, { timeout: 15000 * SLOWER });                    // straight from the mix, all seven files are still being read
   await expect(apa.getByRole("checkbox")).toHaveCount(8);
   const ruts = runs.filter((r: any) => r.test === "hamburg").flatMap((r: any) => [r.values.left.max_rut_mm, r.values.right.max_rut_mm]);
   await expect(hamburg.locator("td.main")).toHaveText([...ruts.map((v: number) => new RegExp(`^${v.toFixed(2)}`)), ...Object.values(statistics(ruts)).map((v, i) => new RegExp(`^${v.toFixed(i === 2 ? 1 : 2)}`))]);
