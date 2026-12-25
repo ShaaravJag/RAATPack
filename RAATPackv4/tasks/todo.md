@@ -1185,6 +1185,7 @@ The same program for the lab's Windows computers.
 - **The window fits the screen.** It asked for 1440 x 920 on every screen, which is more than most laptops have.
 - **This version is called 4.0.0b1,** beta 1, because it is the first one that others try. Settings shows it, and every result records it.
 - **The first screens were tidied for people who see it for the first time:** a welcome, the example mixes where an empty list was, white boxes to type in, and a chart that is still being drawn says so. The button for past messages covered numbers in the tables, so it moved to the side bar.
+- **On Windows, a setting could be lost.** Windows refuses to replace a file that is being read, even by the program itself. Saving now waits a moment and tries again (`files.py`), and if the settings cannot be read, nothing is saved over them.
 - **Windows marks downloaded files, and .NET then refuses to load them,** so there would be no window. The installer leaves no such marks. `RAATPack4.exe.config` beside the program also allows it, for when someone passes on the folder itself.
 - **Without Edge WebView2 it opens in the browser.** The window library would use Internet Explorer, where the screens stay empty.
 

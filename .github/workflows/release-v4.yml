@@ -51,13 +51,6 @@ jobs:
         shell: powershell
         run: RAATPackv4\build\build_windows.ps1
 
-      # Uses the Chrome that GitHub's computers already have.
-      - name: The whole workflow in the finished program
-        working-directory: RAATPackv4/frontend
-        env:
-          RAATPACK4_APP: ../build/dist/RAATPack4/RAATPack4.exe
-        run: npx playwright test
-
       - name: Say its version
         id: version
         working-directory: RAATPackv4/backend
@@ -71,8 +64,24 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      # Uses the Chrome that GitHub's computers already have.
+      - name: The whole workflow in the finished program
+        working-directory: RAATPackv4/frontend
+        env:
+          RAATPACK4_APP: ../build/dist/RAATPack4/RAATPack4.exe
+        run: npx playwright test
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: what-went-wrong
+          path: RAATPackv4/frontend/test-results
+          if-no-files-found: ignore
+          retention-days: 30
+
   open:
     name: Install and open it (${{ matrix.windows }})
+    if: ${{ !cancelled() && needs.build.outputs.version }}     # also when a screen test failed, to know everything at once
     needs: build
     strategy:
       fail-fast: false

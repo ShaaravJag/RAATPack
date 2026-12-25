@@ -1,11 +1,12 @@
 """The settings start as in version 3 and the spec, and a change to one never undoes another (plan task 36)."""
 import json
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 import pytest
 
 from raatpack.config.settings import Settings as Version3
-from raatpack4.library import catalog, conditions, samples, settings
+from raatpack4.library import catalog, conditions, files, person, samples, settings
 from raatpack4.library.errors import LibraryError
 from raatpack4.library.store import Library
 
@@ -96,3 +97,72 @@ def test_the_allowance_for_pasted_air_voids_is_used(tmp_path):
     settings.change(tmp_path, {"weights_allowance_pct": 0.5})
     assert notes() == [] == samples.samples(library, mix)[0]["notes"]
     assert samples.samples(library, mix)[0]["air_voids_pct"] == 10.4, "the pasted value is the one that is kept"
+
+
+# ---- Windows refuses to open or replace a file while something else has it open ----
+
+def busy(monkeypatch, where, name, times):
+    """A file that something else is using, the first few times it is asked for."""
+    real, asked = getattr(where, name), []
+
+    def ask(*given, **more):
+        asked.append(given)
+        if len(asked) <= times:
+            raise PermissionError(13, "Access is denied")
+        return real(*given, **more)
+    monkeypatch.setattr(where, name, ask)
+    return asked
+
+
+@pytest.mark.parametrize("where, name", [(files.os, "replace"), (Path, "read_text")], ids=["replacing it", "reading it"])
+def test_a_setting_is_saved_although_the_file_is_in_use_for_a_moment(tmp_path, monkeypatch, where, name):
+    settings.change(tmp_path, {"cov_pct": 12})
+    monkeypatch.setattr(files, "PATIENCE", 3.0)
+    asked = busy(monkeypatch, where, name, 4)
+    settings.change(tmp_path, {"theme": "dark"})
+    assert len(asked) > 4 and settings.read(tmp_path) == {**settings.DEFAULTS, "cov_pct": 12, "theme": "dark"}
+
+
+@pytest.mark.parametrize("where, name", [(files.os, "replace"), (Path, "read_text")], ids=["replacing it", "reading it"])
+def test_settings_that_stay_in_use_are_never_replaced_by_the_starting_values(tmp_path, monkeypatch, where, name):
+    settings.change(tmp_path, {"cov_pct": 12, "institution": "Another Lab"})
+    before = (tmp_path / "settings.json").read_bytes()
+    with monkeypatch.context() as m:
+        busy(m, where, name, 10**6)
+        with pytest.raises(LibraryError, match="Nothing was changed, because another program is using"):
+            settings.change(tmp_path, {"theme": "dark"})
+    assert (tmp_path / "settings.json").read_bytes() == before and [p.name for p in tmp_path.iterdir()] == ["settings.json"]
+
+
+def test_settings_can_be_read_and_saved_at_the_same_moment(tmp_path):
+    """On Windows this failed: a save was lost when someone read the settings at that moment."""
+    person.write(tmp_path, "Sam")
+
+    def one(i):
+        if i % 4 == 0:
+            settings.change(tmp_path, {"cov_pct": 1 + i % 90})
+        elif i % 4 == 1:
+            assert person.write(tmp_path, "Sam") == "Sam"
+        else:
+            assert settings.read(tmp_path)["institution"] == "Another Lab" and person.read(tmp_path) == "Sam"
+    settings.change(tmp_path, {"institution": "Another Lab"})
+    with ThreadPoolExecutor(8) as several:
+        list(several.map(one, range(400)))
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["person.json", "settings.json"]
+
+
+def test_a_machine_file_that_is_in_use_for_a_moment_is_still_stored_and_read(tmp_path, monkeypatch):
+    monkeypatch.setattr(files, "PATIENCE", 3.0)
+    asked = busy(monkeypatch, files.os, "replace", 3)
+    sha256 = files.keep(tmp_path, b"readings")
+    read = busy(monkeypatch, Path, "read_bytes", 3)
+    assert files.read(tmp_path, sha256, "a.xlsx") == b"readings" and len(asked) == 4 == len(read)
+
+
+def test_a_name_that_cannot_be_saved_keeps_the_old_one_and_says_so(tmp_path, monkeypatch):
+    person.write(tmp_path, "Sam")
+    with monkeypatch.context() as m:
+        busy(m, files.os, "replace", 10**6)
+        with pytest.raises(LibraryError, match="Your name was not saved"):
+            person.write(tmp_path, "Alex")
+    assert person.read(tmp_path) == "Sam" and [p.name for p in tmp_path.iterdir()] == ["person.json"]
