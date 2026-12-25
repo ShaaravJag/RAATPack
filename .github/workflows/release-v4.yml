@@ -1,0 +1,158 @@
+name: windows-v4
+
+# Makes the Windows program of version 4 and tries it, because nobody here has a Windows computer to make it on.
+# The finished zip file is at the bottom of the page of each run, under Artifacts, for 30 days.
+#
+# It only becomes a GitHub Release, which anyone can download, with a tag such as raatpack4-v4.0.0, or when someone starts it by hand and
+# ticks "publish". Tags that start with v belong to version 3 (release.yml).
+
+on:
+  pull_request:
+    paths: ["RAATPackv4/**", ".github/workflows/release-v4.yml"]
+  push:
+    tags: ["raatpack4-v*"]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Also publish it as a GitHub Release, for anyone to download"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Make the program
+    runs-on: windows-latest
+    timeout-minutes: 45
+    outputs:
+      zip: ${{ steps.zip.outputs.name }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            RAATPackv4/backend/requirements.lock
+            RAATPackv4/build/requirements-build.txt
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: RAATPackv4/frontend/package-lock.json
+
+      # Stops if a calculation differs from version 3, or if the program calculates one number differently than the project.
+      # In the PowerShell that every Windows computer has, so the script also works there.
+      - name: Make it and compare its results
+        shell: powershell
+        run: RAATPackv4\build\build_windows.ps1
+
+      # Uses the Chrome that GitHub's computers already have.
+      - name: The whole workflow in the finished program
+        working-directory: RAATPackv4/frontend
+        env:
+          RAATPACK4_APP: ../build/dist/RAATPack4/RAATPack4.exe
+        run: npx playwright test
+
+      - name: Find the zip file
+        id: zip
+        shell: pwsh
+        run: '"name=$((Get-Item RAATPackv4/build/dist/RAATPack4-*-windows.zip).Name)" >> $env:GITHUB_OUTPUT'
+
+      - uses: actions/upload-artifact@v7
+        with:
+          path: RAATPackv4/build/dist/${{ steps.zip.outputs.name }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 30
+
+  open:
+    name: Open it on another computer
+    needs: build
+    runs-on: windows-2022             # an older Windows than the one it was made on
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      # Only for the check. The program is started without a way to find it, and the check looks at what it loaded.
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: RAATPackv4/backend/requirements.lock
+      - run: python -m pip install -r RAATPackv4/backend/requirements.lock
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ needs.build.outputs.zip }}
+          path: given
+          skip-decompress: true
+
+      # Windows marks every file from a downloaded zip as "from the internet", and refuses more to such files.
+      - name: Unzip it like a download
+        shell: pwsh
+        run: |
+          Expand-Archive (Get-ChildItem given -Recurse -File -Filter *.zip).FullName unzipped
+          $files = Get-ChildItem unzipped -Recurse -File
+          $files | ForEach-Object { Set-Content -LiteralPath $_.FullName -Stream Zone.Identifier -Value "[ZoneTransfer]", "ZoneId=3" }
+          Write-Host "$($files.Count) files marked"
+
+      - name: Open it, compare its results, and close its window
+        env:
+          PYTHONIOENCODING: utf-8
+        run: python -B -W ignore RAATPackv4/build/check_app.py unzipped/RAATPack4/RAATPack4.exe --window window.png
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: picture-of-the-window
+          path: window.png
+          if-no-files-found: warn
+          retention-days: 30
+
+  # A pull request already starts these by itself.
+  tests:
+    name: Before a release
+    if: github.ref_type == 'tag' || inputs.publish
+    uses: ./.github/workflows/tests-v4.yml
+
+  publish:
+    name: Publish
+    if: github.ref_type == 'tag' || inputs.publish
+    needs: [build, open, tests]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ needs.build.outputs.zip }}
+          path: given
+          skip-decompress: true
+
+      # Not as the "latest" release, because that is where the lab finds version 3.
+      - name: Publish a GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ZIP: ${{ needs.build.outputs.zip }}
+        run: |
+          version="${ZIP#RAATPack4-}"
+          version="${version%-windows.zip}"
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "raatpack4-v$version" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but the program is version $version."
+            exit 1
+          fi
+          cat > notes.md <<NOTES
+          **RAAT-Pack $version for Windows 10 and 11**
+
+          1. Download \`$ZIP\` below. Right-click it and choose *Extract All*.
+          2. Open the \`RAATPack4\` folder and double-click **RAATPack4.exe**.
+          3. If Windows says it protected your PC, click *More info*, then *Run anyway*.
+
+          Nothing has to be installed. \`READ ME FIRST.txt\` says where your mixes are kept.
+          NOTES
+          gh release create "raatpack4-v$version" "$(find given -name '*.zip')" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "RAAT-Pack $version" --notes-file notes.md --latest=false

@@ -1,0 +1,49 @@
+RAAT-Pack 4 - Rutgers Asphalt Analysis Tool-Pack
+Rutgers Asphalt Pavement Laboratory
+===================================================================
+
+OPENING IT
+-------------------------------------------------------------------
+1. Unzip it first: right-click the zip file > Extract All.
+   It does not work from inside the zip file.
+
+2. Put the RAATPack4 folder where you like, and keep everything in
+   it together.
+
+3. Double-click RAATPack4.exe. The first start takes longer than
+   the later ones.
+
+There is nothing to install. It needs no Python, no MATLAB, no Excel
+and no internet. It is for Windows 10 and 11.
+
+
+"WINDOWS PROTECTED YOUR PC"
+-------------------------------------------------------------------
+Windows may say this the first time, because the program is not
+signed by a registered publisher. Click "More info", then
+"Run anyway".
+
+
+WHERE YOUR MIXES ARE
+-------------------------------------------------------------------
+Not in this folder, but in
+
+    %APPDATA%\RAATPack4
+
+Type that in the address bar of a folder window to see it. So you
+can replace this folder with a newer one, or delete it, and your
+mixes stay. Close RAAT-Pack 4 before you do.
+
+RAAT-Pack 3 has a folder of its own. Neither one changes the other.
+
+
+IF IT OPENS IN THE BROWSER, OR NOT AT ALL
+-------------------------------------------------------------------
+Its window uses Microsoft Edge WebView2. Windows 11 has it, and so
+do nearly all computers with Windows 10. Without it, RAAT-Pack 4
+opens in your browser and works the same there.
+
+If it does not open, send this file to whoever looks after the
+program:
+
+    %APPDATA%\RAATPack4\logs\raatpack4.log
