@@ -644,16 +644,16 @@ The two tests that read four channels.
 
 **Done when**
 
-- [ ] Both run with version 3's templates
-- [ ] The fitted Cold SCB tail can be included for all, some or no samples, as in version 3
-- [ ] That choice is stored with the result, because it changes the fracture energy
+- [x] Both run with version 3's templates
+- [x] The fitted Cold SCB tail can be included for all, some or no samples, as in version 3
+- [x] That choice is stored with the result, because it changes the fracture energy
 
 **Check by**
 
-- [ ] Screen tests with the sample files
+- [x] Screen tests with the sample files
 
 **Needs:** Task 26  
-**Files:** `frontend/src/lib/tests.ts`, `frontend/src/components/TailChoice.tsx`, `backend/raatpack4/library/runs.py`, `frontend/tests/four-channel.spec.ts`  
+**Files:** `frontend/src/lib/tests.ts`, `frontend/src/components/TailChoice.tsx`, `backend/raatpack4/library/runs.py`, `frontend/tests/four-channel.spec.ts`, `backend/raatpack4/library/catalog.py`, `backend/tests/library/test_tails.py`, `frontend/src/components/Chart.tsx`  
 **Size:** M  
 **Covers:** M-3, D-4, A-1
 
@@ -663,16 +663,16 @@ The wheel tests. Each run lists its samples, and each wheel has its own result.
 
 **Done when**
 
-- [ ] Results appear for each wheel, with the samples used and their average air void
-- [ ] "Max rut" and "estimated beyond the test" are clearly labelled
-- [ ] Hamburg slopes can be picked by hand
+- [x] Results appear for each wheel, with the samples used and their average air void
+- [x] "Max rut" and "estimated beyond the test" are clearly labelled
+- [x] Hamburg slopes can be picked by hand
 
 **Check by**
 
-- [ ] Screen tests, including a Hamburg file that stops early
+- [x] Screen tests, including a Hamburg file that stops early
 
 **Needs:** Tasks 9, 26, 29  
-**Files:** `frontend/src/components/WheelResults.tsx`, `frontend/src/components/PickPoint.tsx`, `frontend/src/lib/tests.ts`, `frontend/tests/wheels.spec.ts`  
+**Files:** `backend/raatpack4/library/runs.py`, `backend/raatpack4/library/catalog.py`, `backend/scripts/shorten_hamburg.py`, `backend/tests/library/test_wheels.py`, `frontend/src/components/WheelResults.tsx`, `frontend/src/components/SampleList.tsx`, `frontend/src/components/PickPoint.tsx`, `frontend/src/lib/tests.ts`, `frontend/tests/wheels.spec.ts`  
 **Size:** M  
 **Covers:** M-4, D-1, D-2
 
@@ -683,19 +683,21 @@ The wheel tests. Each run lists its samples, and each wheel has its own result.
 
 ### Task 32: Save Dynamic Modulus work in the mix
 
-Version 3 loses this work when it closes. Version 4 stores every step.
+Version 3 loses this work when it closes. Version 4 stores every step. Every save calculates everything again from the stored files and adds a result, so nothing can be left over from earlier inputs.
+
+Found while testing, and fixed for every test, sample and mix: two saves at the same moment, for example from two open windows, both started from the same values, so the second undid the first. Now one save waits for the other, and a connection that only reads cannot write (`backend/raatpack4/library/store.py`, `backend/tests/library/test_overlapping_saves.py`).
 
 **Done when**
 
-- [ ] Inputs, files, assignments and curves survive a restart
-- [ ] Reopened results equal the originals exactly
+- [x] Inputs, files, assignments and curves survive a restart
+- [x] Reopened results equal the originals exactly
 
 **Check by**
 
-- [ ] `python -m pytest -q tests/library/test_dm.py`
+- [x] `python -m pytest -q tests/library/test_dm.py`
 
 **Needs:** Tasks 4, 23  
-**Files:** `backend/raatpack4/library/dm.py`, `backend/raatpack4/api/dm.py`, `backend/tests/library/test_dm.py`  
+**Files:** `backend/raatpack4/library/dm.py`, `backend/raatpack4/api/dm.py`, `backend/tests/library/test_dm.py`, `backend/tests/api/test_dm_requests.py`  
 **Size:** M  
 **Covers:** M-7
 
@@ -705,17 +707,17 @@ Volumetrics, binder and machine files, following version 3's steps.
 
 **Done when**
 
-- [ ] All five ways of entering the binder work: PG grade, DSR, penetration, rotational and by hand
-- [ ] Files are assigned to samples and temperatures, with suggestions
-- [ ] Air voids, Gmm and Gsb are filled in from the mix where known, and can be changed
-- [ ] Files are matched to each other by temperature, not by the order they were added, and a missing file is shown as missing (F-6)
+- [x] All five ways of entering the binder work: PG grade, DSR, penetration, rotational and by hand
+- [x] Files are assigned to samples and temperatures, with suggestions
+- [x] Air voids, Gmm and Gsb are filled in from the mix where known, and can be changed
+- [x] Files are matched to each other by temperature, not by the order they were added, and a missing file is shown as missing (F-6)
 
 **Check by**
 
-- [ ] Screen test through the inputs with the sample files
+- [x] Screen test through the inputs with the sample files
 
 **Needs:** Tasks 10, 32  
-**Files:** `frontend/src/pages/DynamicModulus.tsx`, `frontend/src/components/dm/Volumetrics.tsx`, `frontend/src/components/dm/Binder.tsx`, `frontend/src/components/dm/Files.tsx`, `frontend/tests/dm-inputs.spec.ts`  
+**Files:** `frontend/src/pages/DynamicModulus.tsx`, `frontend/src/components/dm/Volumetrics.tsx`, `frontend/src/components/dm/Binder.tsx`, `frontend/src/components/dm/Files.tsx`, `frontend/src/components/dm/DmCard.tsx`, `frontend/src/lib/dm.ts`, `frontend/tests/dm-inputs.spec.ts`  
 **Size:** M  
 **Covers:** M-3, M-5
 
@@ -725,13 +727,13 @@ All six methods, the black-space chart and version 2's warnings.
 
 **Done when**
 
-- [ ] All six methods run from the screen, including the Witczak and Hirsch steps
-- [ ] The reference temperature, and target or chamber temperature, can be chosen
-- [ ] A warning appears below an R² of 0.95 and above a COV of 13%
+- [x] All six methods run from the screen, including the Witczak and Hirsch steps
+- [x] The reference temperature, and target or chamber temperature, can be chosen
+- [x] A warning appears below an R² of 0.95 and above a COV of 13%
 
 **Check by**
 
-- [ ] Screen test through all steps with the sample files
+- [x] Screen test through all steps with the sample files
 
 **Needs:** Task 33  
 **Files:** `frontend/src/pages/DynamicModulus.tsx`, `frontend/src/components/dm/Curves.tsx`, `frontend/src/components/dm/Witczak.tsx`, `frontend/src/components/dm/Hirsch.tsx`, `frontend/tests/dm-curves.spec.ts`  
@@ -742,17 +744,20 @@ All six methods, the black-space chart and version 2's warnings.
 
 Pre-fill the usual conditions for each test and let them be changed.
 
+The lab has not said yet what is usual, so the boxes start empty. The lab enters its usual values once, in Settings.
+
 **Done when**
 
-- [ ] Conditions are pre-filled and can be changed for each run
-- [ ] If the machine file says something different, both values are shown
+- [x] Conditions are pre-filled and can be changed for each run
+- [x] If the machine file says something different, both values are shown
+- [x] APA has its hose pressure and wheel load, which version 3 prints in its report
 
 **Check by**
 
-- [ ] `python -m pytest -q tests/library/test_conditions.py`
+- [x] `python -m pytest -q tests/library/test_conditions.py`
 
 **Needs:** Task 26  
-**Files:** `backend/raatpack4/library/conditions.py`, `frontend/src/components/Conditions.tsx`, `backend/tests/library/test_conditions.py`  
+**Files:** `backend/raatpack4/library/conditions.py`, `frontend/src/components/Conditions.tsx`, `backend/tests/library/test_conditions.py`, `backend/raatpack4/library/runs.py`, `frontend/tests/conditions.spec.ts`, `frontend/tests/every-file.spec.ts`  
 **Size:** S  
 **Covers:** S-5
 
@@ -762,22 +767,22 @@ Version 3's settings, plus the new limits for notes.
 
 **Done when**
 
-- [ ] Institution, logo, default export format and light or dark theme carry over
-- [ ] The air void limit starts at 0.5 points and the COV limit at 15%, with a separate COV limit for each test
+- [x] Institution, logo, default export format and light or dark theme carry over
+- [x] The air void limit starts at 0.5 points and the COV limit at 15%, with a separate COV limit for each test
 
 **Check by**
 
-- [ ] `python -m pytest -q tests/library/test_settings.py`
+- [x] `python -m pytest -q tests/library/test_settings.py`
 
 **Needs:** Task 16  
-**Files:** `backend/raatpack4/library/settings.py`, `backend/raatpack4/api/settings.py`, `frontend/src/pages/Settings.tsx`, `backend/tests/library/test_settings.py`  
+**Files:** `backend/raatpack4/library/settings.py`, `backend/raatpack4/api/settings.py`, `frontend/src/pages/Settings.tsx`, `backend/tests/library/test_settings.py`, `backend/raatpack4/library/samples.py`, `frontend/src/lib/theme.ts`, `frontend/tests/settings.spec.ts`  
 **Size:** S  
 **Covers:** A-7
 
 ### Checkpoint G: all ten tests working
 
-- [ ] Every sample file runs from the screens
-- [ ] `verify_engine` still passes
+- [x] Every sample file runs from the screens
+- [x] `verify_engine` still passes
 
 ## Phase 4. Side by side
 
@@ -789,14 +794,14 @@ One row for each sample or wheel, grouped by conditions, with average, standard 
 
 **Done when**
 
-- [ ] Different temperatures or ageing are never averaged together
-- [ ] The main result of each test is the first column
-- [ ] "Max rut" in a group makes that average read "Max rut"
+- [x] Different temperatures or ageing are never averaged together
+- [x] The main result of each test is the first column
+- [x] "Max rut" in a group makes that average read "Max rut"
 
 **Check by**
 
-- [ ] `python -m pytest -q tests/added/test_groups.py`
-- [ ] Three Hamburg and four APA runs on one screen
+- [x] `python -m pytest -q tests/added/test_groups.py`
+- [x] Three Hamburg and four APA runs on one screen
 
 **Needs:** Tasks 31, 35  
 **Files:** `backend/raatpack4/added/groups.py`, `backend/raatpack4/api/compare.py`, `frontend/src/pages/SideBySide.tsx`, `backend/tests/added/test_groups.py`  
@@ -809,13 +814,13 @@ A tick box and a short reason. The average updates at once.
 
 **Done when**
 
-- [ ] No reason, no exclusion
-- [ ] The sample stays visible and marked
-- [ ] Leaving out and putting back are both in the history
+- [x] No reason, no exclusion
+- [x] The sample stays visible and marked
+- [x] Leaving out and putting back are both in the history
 
 **Check by**
 
-- [ ] Screen test that leaves one out and puts it back
+- [x] Screen test that leaves one out and puts it back
 
 **Needs:** Task 37  
 **Files:** `backend/raatpack4/library/exclusions.py`, `backend/raatpack4/api/compare.py`, `frontend/src/components/LeaveOut.tsx`, `backend/tests/library/test_exclusions.py`  
@@ -828,12 +833,12 @@ Selecting a row highlights its curve.
 
 **Done when**
 
-- [ ] Every curve carries its sample label and can be hidden or shown
-- [ ] Colours stay readable with ten or more samples
+- [x] Every curve carries its sample label and can be hidden or shown
+- [x] Colours stay readable with ten or more samples
 
 **Check by**
 
-- [ ] Screen test that selects a row
+- [x] Screen test that selects a row
 
 **Needs:** Task 37  
 **Files:** `frontend/src/components/CompareChart.tsx`, `frontend/src/pages/SideBySide.tsx`, `frontend/tests/compare.spec.ts`  
@@ -842,8 +847,8 @@ Selecting a row highlights its curve.
 
 ### Checkpoint H: the main screen
 
-- [ ] You review the layout before it is finished off
-- [ ] Averages checked by hand for one Hamburg and one APA group
+- [x] You review the layout before it is finished off (approved 2026-12-24)
+- [x] Averages checked by hand for one Hamburg and one APA group (2026-12-23, from the raw cells: 3.058836 mm over 4 wheels and 3.812623 mm over 8 wheels, the same as the program)
 
 ### Task 40: Notes and warnings
 
@@ -851,12 +856,12 @@ All the notes in section 5.5, with limits that can be changed.
 
 **Done when**
 
-- [ ] Each note has a test that makes it appear and one that does not
-- [ ] No note says pass or fail, and none changes a number
+- [x] Each note has a test that makes it appear and one that does not
+- [x] No note says pass or fail, and none changes a number
 
 **Check by**
 
-- [ ] `python -m pytest -q tests/added/test_notes.py`
+- [x] `python -m pytest -q tests/added/test_notes.py`
 
 **Needs:** Tasks 36, 37  
 **Files:** `backend/raatpack4/added/notes.py`, `frontend/src/components/Notes.tsx`, `backend/tests/added/test_notes.py`  
@@ -869,12 +874,12 @@ Everything about one sample on one page, found from its number.
 
 **Done when**
 
-- [ ] Weights, both sets of air voids, tests and results are all there
-- [ ] Reachable in two clicks from its number
+- [x] Weights, both sets of air voids, tests and results are all there
+- [x] Reachable in two clicks from its number
 
 **Check by**
 
-- [ ] Screen test that counts the clicks
+- [x] Screen test that counts the clicks
 
 **Needs:** Tasks 22, 37  
 **Files:** `backend/raatpack4/api/search.py`, `frontend/src/pages/SamplePage.tsx`, `frontend/src/components/Search.tsx`, `frontend/tests/sample.spec.ts`  
@@ -887,13 +892,13 @@ A straight line through one mix's results against air voids, only where the data
 
 **Done when**
 
-- [ ] Needs three or more samples and a wide enough range, or it explains why it is not shown
-- [ ] Never extends past the tested range
-- [ ] Shows its equation and R², and is marked "New in v4"
+- [x] Needs three or more samples and a wide enough range, or it explains why it is not shown
+- [x] Never extends past the tested range
+- [x] Shows its equation and R², and is marked "New in v4"
 
 **Check by**
 
-- [ ] `python -m pytest -q tests/added/test_trend.py` against a hand calculation
+- [x] `python -m pytest -q tests/added/test_trend.py` against a hand calculation
 
 **Needs:** Task 37  
 **Files:** `backend/raatpack4/added/trend.py`, `frontend/src/components/TrendChart.tsx`, `backend/tests/added/test_trend.py`  
@@ -910,16 +915,16 @@ The reports the lab already sends out, one for each test, with the same layout a
 
 **Done when**
 
-- [ ] All ten match version 3's report cell by cell on the sample files, apart from the approved corrections
-- [ ] Anything version 4 adds, such as "estimated beyond the test" or a sample left out, appears as a clear note
-- [ ] Samples can be chosen before exporting
+- [x] All ten match version 3's report cell by cell on the sample files, apart from the approved corrections
+- [x] Anything version 4 adds, such as "estimated beyond the test" or a sample left out, appears as a clear note
+- [x] Samples can be chosen before exporting
 
 **Check by**
 
-- [ ] A test exports from both versions and compares every cell
+- [x] A test exports from both versions and compares every cell
 
 **Needs:** Tasks 30, 31, 34, 38, 40  
-**Files:** `backend/raatpack4/reports/spec.py`, `backend/raatpack4/reports/builders.py`, `backend/raatpack4/reports/excel.py`, `backend/raatpack4/api/reports.py`, `backend/tests/reports/test_excel.py`  
+**Files:** `backend/raatpack4/reports/spec.py`, `backend/raatpack4/reports/builders.py`, `backend/raatpack4/reports/excel.py`, `backend/raatpack4/reports/table.py`, `backend/raatpack4/library/exports.py`, `backend/raatpack4/api/reports.py`, `backend/tests/reports/test_excel.py`, `backend/tests/reports/test_dm_report.py`, `backend/tests/api/test_report_requests.py`  
 **Size:** M  
 **Covers:** A-7, A-4, D-2
 
@@ -929,14 +934,14 @@ Version 3's PDF reports, starting from your current copy so your title fix, whic
 
 **Done when**
 
-- [ ] The same numbers as the Excel report
-- [ ] Charts can be saved as images
-- [ ] Finished files can be opened from the program
+- [x] The same numbers as the Excel report
+- [x] Charts can be saved as images
+- [x] Finished files can be opened from the program
 
 **Check by**
 
-- [ ] A test compares the PDF's numbers with the Excel report
-- [ ] Look through each page
+- [x] A test compares the PDF's numbers with the Excel report
+- [x] Look through each page
 
 **Needs:** Task 43  
 **Files:** `backend/raatpack4/reports/pdf.py`, `backend/raatpack4/api/reports.py`, `backend/tests/reports/test_pdf.py`  
@@ -949,16 +954,16 @@ The new report: samples, air voids, every test and the averages together.
 
 **Done when**
 
-- [ ] Every number equals the stored result, rounded
-- [ ] Sample labels, "Max rut", estimates and reasons for leaving samples out all appear
-- [ ] New calculations are marked "New in v4"
+- [x] Every number equals the stored result, rounded
+- [x] Sample labels, "Max rut", estimates and reasons for leaving samples out all appear
+- [x] New calculations are marked "New in v4"
 
 **Check by**
 
-- [ ] A test reads the file back and compares every number
+- [x] A test reads the file back and compares every number
 
 **Needs:** Tasks 43, 44  
-**Files:** `backend/raatpack4/reports/mix_report.py`, `frontend/src/pages/Report.tsx`, `backend/tests/reports/test_mix_report.py`  
+**Files:** `backend/raatpack4/reports/mix_report.py`, `frontend/src/pages/Report.tsx`, `backend/tests/reports/test_mix_report.py`, `frontend/tests/report.spec.ts`  
 **Size:** M  
 **Covers:** A-2, A-4, C-7, S-8
 
@@ -968,12 +973,12 @@ A report ID, and pages that trace every number to its source.
 
 **Done when**
 
-- [ ] Every item in A-1 is listed for every result
-- [ ] Calculation decisions that affect a result are named
+- [x] Every item in A-1 is listed for every result
+- [x] Calculation decisions that affect a result are named
 
 **Check by**
 
-- [ ] Pick three numbers and trace each to its machine file
+- [x] Pick three numbers and trace each to its machine file
 
 **Needs:** Tasks 43, 44, 45  
 **Files:** `backend/raatpack4/reports/audit.py`, `backend/raatpack4/api/reports.py`, `frontend/src/pages/Report.tsx`, `backend/tests/reports/test_audit.py`  
@@ -991,15 +996,15 @@ One file that holds the mix and its machine files.
 
 **Done when**
 
-- [ ] It opens in a clean copy of the program with the original files gone
-- [ ] A damaged file gives a clear message and changes nothing
+- [x] It opens in a clean copy of the program with the original files gone
+- [x] A damaged file gives a clear message and changes nothing
 
 **Check by**
 
-- [ ] `python -m pytest -q tests/library/test_mixfile.py`
+- [x] `python -m pytest -q tests/library/test_mixfile.py`
 
 **Needs:** Tasks 32, 38  
-**Files:** `backend/raatpack4/library/mixfile.py`, `backend/raatpack4/api/mixes.py`, `frontend/src/pages/Mixes.tsx`, `backend/tests/library/test_mixfile.py`  
+**Files:** `backend/raatpack4/library/mixfile.py`, `backend/raatpack4/api/mixes.py`, `frontend/src/pages/Mixes.tsx`, `frontend/src/components/SaveMixFile.tsx`, `frontend/src/components/useOpenMixFile.tsx`, `backend/tests/library/test_mixfile.py`  
 **Size:** M  
 **Covers:** M-7
 
@@ -1009,18 +1014,54 @@ Run every stored calculation again and compare it with the record.
 
 **Done when**
 
-- [ ] An untouched mix passes
-- [ ] A changed file or number is found and named
-- [ ] On another computer, differences are shown with their size
+- [x] An untouched mix passes
+- [x] A changed file or number is found and named
+- [x] On another computer, differences are shown with their size
 
 **Check by**
 
-- [ ] `python -m pytest -q tests/library/test_recheck.py`
+- [x] `python -m pytest -q tests/library/test_recheck.py`
 
 **Needs:** Task 47  
 **Files:** `backend/raatpack4/library/recheck.py`, `backend/raatpack4/api/mixes.py`, `frontend/src/components/Recheck.tsx`, `backend/tests/library/test_recheck.py`  
 **Size:** M  
 **Covers:** A-6
+
+### Task 48a: Two more warnings
+
+Added 2026-12-25, after three IDEAL-CT results of a real mix turned out to be read from the wrong columns while the first page of its report showed nothing.
+
+**Done when**
+
+- [x] Every built-in template that reads other columns or units of a sample file is pointed out, and none that reads the right ones
+- [x] The first page of a mix report shows which averages have doubtful results, and why
+- [x] No number changes, and no file is refused
+
+**Check by**
+
+- [x] `python -m pytest -q tests/library/test_headings.py tests/reports/test_mix_report.py`
+
+**Needs:** Tasks 25, 45  
+**Files:** `backend/raatpack4/library/headings.py`, `backend/raatpack4/library/runs.py`, `backend/raatpack4/reports/mix_report.py`, `frontend/src/components/RunWarnings.tsx`, `frontend/src/pages/AddTest.tsx`, `backend/tests/library/test_headings.py`  
+**Size:** M  
+**Covers:** section 5.5 of the specification
+
+### Task 48b: Correct a page that showed an older answer
+
+Found 2026-12-25 while checking an update. When two answers arrived in the wrong order, the older one replaced the newer one: the Tests section of a mix could open empty, and a sample that was just changed could show its old values until the page was opened again. What was saved was always right.
+
+**Done when**
+
+- [x] An answer that arrives late never replaces a newer one, on any page
+
+**Check by**
+
+- [x] `npx playwright test late-answers` fails without the correction and passes with it
+
+**Needs:** Task 17  
+**Files:** `frontend/src/lib/useLoad.ts`, `frontend/tests/late-answers.spec.ts`  
+**Size:** S  
+**Covers:** a correction
 
 ## Phase 6. The demo
 
@@ -1032,18 +1073,38 @@ Generate made-up files in the machines' own formats.
 
 **Done when**
 
-- [ ] They load through the normal screens
-- [ ] No real project, client or operator appears
-- [ ] The same settings always make the same files
+- [x] They load through the normal screens
+- [x] No real project, client or operator appears
+- [x] The same settings always make the same files
 
 **Check by**
 
-- [ ] `python -m pytest -q tests/test_example_data.py`
+- [x] `python -m pytest -q tests/test_example_data.py`
 
 **Needs:** Tasks 30, 31  
 **Files:** `backend/scripts/make_example_data.py`, `example-data/`, `backend/tests/test_example_data.py`  
 **Size:** M  
 **Covers:** C-7
+
+**Built:** 58 files, 8.1 MB, by `python -m scripts.make_example_data`. Mix A has all ten tests, an aged group and APA runs at four air voids. Mix B is more brittle and strips in the Hamburg, and one of its two runs stops at 17,400 passes. The numbers and air voids of the samples are in `FILES` of the script, for task 50. `example-data/.gitattributes` keeps git from changing the line endings. While choosing where the run stops, a doubt about version 2's estimate was found, see D-2 in `docs/calculation-decisions.md`.
+
+### Task 49a: Warn when an estimated rut is lower than what was measured
+
+Asked for by the user on 2026-12-25, after task 49. The side by side page and the reports of one test already said it. The page of the mix, the page where files are loaded and the first page of a mix report did not.
+
+**Done when**
+
+- [x] It shows before saving, on the page of the mix and on the first page of a mix report, with both numbers
+- [x] It goes away when the slope is chosen by hand, because the rut is then a measured one
+- [x] A whole test, "Max rut" and a wheel that is left out of the average have no such warning
+- [x] No number changes
+
+**Check by**
+
+- [x] `python -m pytest -q tests/added/test_notes.py tests/library/test_wheels.py tests/reports/test_mix_report.py`, and `npm run test:e2e -- wheels report`
+
+**Files:** `backend/raatpack4/added/notes.py`, `library/runs.py`, `library/compare.py`, `reports/mix_report.py`, `frontend/src/components/TestCard.tsx`, `pages/Report.tsx`  
+**Size:** S
 
 ### Task 50: Build the example mixes
 
@@ -1051,17 +1112,22 @@ Complete mixes to explore, including an early-stopped Hamburg test and an aged g
 
 **Done when**
 
-- [ ] "Example data" shows on every screen and export
-- [ ] An example air void table is included for people to practise pasting
+- [x] "Example data" shows on every screen and export
+- [x] An example air void table is included for people to practise pasting
 
 **Check by**
 
-- [ ] Open the example and export a report
+- [x] Open the example and export a report
+- [x] `python -m pytest -q tests/library/test_examples.py tests/reports/test_example_mark.py`, and `npm run test:e2e -- examples`
 
 **Needs:** Tasks 46, 49  
 **Files:** `backend/raatpack4/library/examples.py`, `frontend/src/components/ExampleBanner.tsx`, `example-data/README.md`, `backend/tests/library/test_examples.py`  
 **Size:** M  
 **Covers:** A-5
+
+**Built:** **Add the example mixes** on the Mixes page makes both in about ten seconds: 117 samples with weights, 48 machine files with a result each, and a Dynamic Modulus test with all six master curves. They are made in a library of their own and only then opened, so nothing is ever half there. The list of files moved from the script to `library/example_plan.py`, with the samples behind them. Each mix has a workbook to practise pasting with, and `example-data/README.md` says what to enter for each test.
+
+The mark follows from the contents of a mix (`library/examples.py`), so the layout of the library did not change. Files are recognised by `backend/data/example_files.txt`, to which fingerprints are only ever added. An example file that was saved again in Excel is a new file and is not recognised. The example mixes cannot be taken out again, because no mix can.
 
 ### Task 51: Package for Mac
 
@@ -1069,18 +1135,28 @@ An installable version that sits beside version 3, using its launcher.
 
 **Done when**
 
-- [ ] It opens without Python installed
-- [ ] Version 3's launcher tests pass
-- [ ] Version 3 and its data are untouched
+- [x] It opens without Python installed
+- [x] Version 3's launcher tests pass
+- [x] Version 3 and its data are untouched
 
 **Check by**
 
-- [ ] `./build/build_mac.sh`, then open it
+- [x] `./build/build_mac.sh`, then open it
 
 **Needs:** Tasks 48, 50  
-**Files:** `backend/raatpack4/desktop.py`, `backend/tests/test_desktop_launcher.py`, `build/raatpack4_mac.spec`, `build/build_mac.sh`  
+**Files:** `backend/raatpack4/desktop.py`, `backend/tests/test_desktop_launcher.py`, `build/raatpack4.spec`, `build/build_mac.sh`  
+**Do not forget:** `example-data/` and `backend/data/example_files.txt` go into the package (`EXAMPLES` and `EXAMPLE_FILES` in `config.py`)  
 **Size:** M  
 **Covers:** M-7
+
+**Built:** `build/dist/RAATPack4.app`, 117 MB, for macOS 14 or newer on Apple processors. `build_mac.sh` makes it in under two minutes and stops if the calculations differ from version 3, if a part needs a newer macOS, or if the app does not calculate the same as the project. It was also tried as a copy in another folder, with macOS keeping it away from every Python on the Mac and from the project.
+
+- **The Python inside is not Homebrew's.** Homebrew makes Python only for the macOS it is installed on, and an app with it opens on no older Mac. The script looks for one that fits and says so if there is none.
+- **The calculation files stay readable files inside the app**, and it runs from them. Packed the usual way, a recheck could not compare them with the approved fingerprints.
+- **The list of fonts is made as soon as the app opens.** macOS takes about ten seconds to name its fonts, and the first report on a new computer waited for that.
+- **macOS does not slow it down behind other windows.** A calculation took several times longer there.
+- The app and a version 4 started from the project can be open at the same time on the same mixes. 120 samples saved by both at once were all kept.
+- `build/check_app.py` and the browser tests (`RAATPACK4_APP`) also work for the Windows program of task 52.
 
 ### Task 52: Package for Windows
 
@@ -1097,9 +1173,16 @@ The same program for the lab's Windows computers.
 - [ ] Open it on a lab computer
 
 **Needs:** Task 51  
-**Files:** `build/raatpack4.spec`, `build/build_windows.ps1`, `.github/workflows/release-v4.yml` (repository root)  
+**Files:** `build/raatpack4.spec`, `build/build_windows.ps1`, `build/windows/`, `build/check_app.py`, `.github/workflows/release-v4.yml` (repository root)  
 **Size:** M  
 **Covers:** M-7
+
+**Written, but not yet run on Windows.** It has to be on GitHub first, because only a Windows computer can make a Windows program. On this Mac, the same recipe laid out as for Windows calculated all 2,919 saved numbers of the example mixes the same as the project.
+
+- **One recipe for Windows and the Mac** (`raatpack4.spec`), so a part cannot be forgotten on one of them.
+- **`release-v4.yml` runs with every change to the pull request.** It makes the program, compares its results, runs the browser tests in it, and then opens it on a second Windows computer from an unzipped download. The zip file is under Artifacts of the run. It only publishes a release with a tag `raatpack4-v...` or when asked by hand, and only after all tests passed on Windows, Mac and Linux.
+- **Windows marks downloaded files, and .NET then refuses to load them,** so there would be no window. `RAATPack4.exe.config` beside the program allows it. The check on GitHub marks the files the same way.
+- **Without Edge WebView2 it opens in the browser.** The window library would use Internet Explorer, where the screens stay empty.
 
 ### Task 53: Full walk-through and quick guide
 

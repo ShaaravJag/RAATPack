@@ -1,5 +1,6 @@
 """Machine files are kept as they were, each result can be repeated, and none is ever changed (SPEC A-1 to A-3)."""
 import json
+import math
 import sqlite3
 
 import pytest
@@ -9,6 +10,7 @@ from raatpack4.engine import run as engine
 from raatpack4.library import catalog, files, runs, samples
 from raatpack4.library.errors import LibraryError, NotFound
 from raatpack4.library.store import STEPS, Library
+from scripts import approved_changes as approved
 from scripts import verify_engine as v
 
 
@@ -24,7 +26,7 @@ def demo(templates):
     def pick(test, *which):
         s = v3_samples.get(test)
         chosen = [s.specimens()[i] for i in which or range(len(s.specimens()))]
-        return test, templates.get(s.template), [(f.name, s.file_path(f).read_bytes()) for f in chosen], dict(s.dimensions)
+        return test, s.template and templates.get(s.template), [(f.name, s.file_path(f).read_bytes()) for f in chosen], dict(s.dimensions)
     return pick
 
 
@@ -45,13 +47,17 @@ def test_saved_results_are_version_3s_to_the_last_digit(mix, demo, test):
     load(mix, demo(test))
     s = v3_samples.get(test)
     for saved, f in zip(runs.runs(*mix), s.specimens(), strict=True):
-        old = v.v3.result_dict(test, v.run_v3(s, f, dict(s.dimensions)))
+        file = v.run_v3(s, f, dict(s.dimensions))
+        old = v.v3.result_dict(test, file)
+        if test == "hamburg":
+            old = approved.hamburg_reported(old, file.data)              # F-1 adds what was measured beside each rut
         assert saved["error"] == "" and old
-        assert v.Comparison().check(json.loads(json.dumps(old)), saved["values"]).differences == []
+        assert v.Comparison().check(json.loads(json.dumps(old)), v._without_notes(saved["values"])).differences == []
 
 
 def test_the_main_result_of_each_test_comes_first(templates):
-    assert [t["results"][0]["label"] for t in catalog.tests(templates)] == ["CT Index", "Flexibility Index (FI)", "IDT Strength (kPa)", "Bond Strength (psi)", "AASHTO nf,50"]
+    assert [t["results"][0]["label"] for t in catalog.tests(templates)] == ["CT Index", "Flexibility Index (FI)", "Fracture Energy (J/m2)", "Fracture Energy (J/m2)", "IDT Strength (kPa)", "Bond Strength (psi)",
+                                                                           "Average Rut Depth (mm)", "Rutting at 20,000 cycles (mm)", "AASHTO nf,50"]
     for t in catalog.tests(templates):
         assert {f["key"] for f in t["results"]} == {f.key for f in catalog.get(t["id"]).result_fields}
 
@@ -69,20 +75,41 @@ def test_the_wrong_template_can_look_right(mix, demo, templates):
     for t in (right, templates.get("Default_-_IDEAL-CT")):
         (p,) = runs.preview(*mix, test, t, loaded)
         assert p["problem"] == ""
-        found[t.name] = round(max(p["y"]), 1), round(engine.result_values(runs._calculate(test, *loaded[0], runs._inputs(loaded[0][0], t, None, dimensions)))["CT_index"], 1)
+        found[t.name] = round(max(p["y"]), 1), round(engine.result_values(runs._calculate(test, *loaded[0], runs._inputs(test, loaded[0][0], t, None, dimensions)))["CT_index"], 1)
     assert found == {"MTS TWSX (stroke mm, load kN) - IDEAL-CT, Bond": (21.5, 116.5), "Default - IDEAL-CT": (59.6, 20001.4)}
 
 
 def test_a_load_that_is_highest_at_the_first_reading_is_pointed_out(mix, demo, templates):
-    """It is what the wrong columns look like. The file can still be saved, and the warning stays beside the result until the template is corrected."""
+    """It is what the wrong columns look like. The file can still be saved, and the warning stays beside the result until the template is corrected.
+    These files also have headings, which say it first."""
+    pointed_out = ("The file's own headings do not match the file template. Column 1 is “Time”, but it is read as the displacement. Column 2 is “STROKE”, but it is read as the load. "
+                   "By its headings, the displacement is in column 2 and the load is in column 3. " + runs.WRONG_TEMPLATE)
     for test in ("ideal_ct", "bond"):
         _, right, loaded, dimensions = demo(test, 0)
         wrong = next(t for t in templates.list(right.kind) if t.name == {"ideal_ct": "Default - IDEAL-CT", "bond": "Default - Bond Strength"}[test])
-        assert [runs.preview(*mix, test, t, loaded)[0]["warning"] for t in (wrong, right)] == [runs.WRONG_TEMPLATE, ""]
+        assert [runs.preview(*mix, test, t, loaded)[0]["warning"] for t in (wrong, right)] == [pointed_out, ""]
         saved = runs.load(*mix, "A", test, wrong, loaded, [{"dimensions": dimensions}])[-1]
-        assert saved["error"] == "" and runs.chart(*mix, saved["id"])["warning"] == runs.WRONG_TEMPLATE
+        assert saved["error"] == "" and runs.chart(*mix, saved["id"])["warning"] == pointed_out
+        assert runs.for_report(*mix, saved["id"])[1] == [pointed_out]
         runs.change(*mix, saved["id"], "A", {}, right)
-        assert runs.chart(*mix, saved["id"])["warning"] == ""
+        assert runs.chart(*mix, saved["id"])["warning"] == "" and runs.for_report(*mix, saved["id"])[1] == []
+
+
+def test_a_file_without_headings_still_shows_that_its_load_is_highest_at_the_start(mix, demo, templates):
+    readings = "\n".join(f"{x},{y}" for x, y in ((0, 9), (1, 7), (2, 4), (3, 1), (4, 0.5), (5, 0.2)))
+    (p,) = runs.preview(*mix, "ideal_ct", templates.get("Default_-_IDEAL-CT"), [("a.csv", readings.encode())])
+    assert p["warning"] == runs.WRONG_TEMPLATE
+
+
+def test_the_warning_about_headings_changes_no_number(mix, demo, monkeypatch, templates):
+    """The same result is saved with and without it."""
+    test, _, loaded, dimensions = demo("ideal_ct", 0)
+    wrong = templates.get("Default_-_IDEAL-CT")
+    first = runs.load(*mix, "A", test, wrong, loaded, [{"dimensions": dimensions}])[-1]
+    monkeypatch.setattr(runs.headings, "otherwise", lambda *a: "")
+    runs.remove(*mix, first["id"], "A")
+    second = runs.load(*mix, "A", test, wrong, loaded, [{"dimensions": dimensions}])[-1]
+    assert first["values"] == second["values"] and first["notes"] == second["notes"] == [] and first["error"] == second["error"] == ""
 
 
 @pytest.mark.parametrize("test", catalog.READY)
@@ -106,7 +133,7 @@ def test_everything_needed_to_repeat_a_result_is_kept(mix, demo, templates):
     (saved,) = load(mix, demo("ideal_ct", 0), sample)
     assert (saved["file_name"], saved["file_sha256"]) == (loaded[0][0], files.fingerprint(loaded[0][1]))
     assert saved["inputs"] == {"samples": [{"id": sample, "label": "115 · 1", "tab": "115", "kind": "compacted"}], "air_voids": {"pct": 7.3, "from": "compacted"},
-                               "dimensions": dimensions, "template": template.to_dict(), "picks": {}, "trim_x": None}
+                               "dimensions": dimensions, "conditions": {}, "template": template.to_dict(), "picks": {}, "trim_x": None}
     assert saved["person"] == "A" and saved["at"].endswith("+00:00") and saved["program"] == "4.0.0.dev0"
     assert saved["calculations"].startswith("F-4 ") and "NumPy 2.5.4, SciPy 1.18.1" in saved["made_with"]
     assert runs.original(*mix, saved["id"]) == loaded[0]
@@ -128,7 +155,7 @@ def test_a_correction_adds_a_result_and_keeps_the_old_one(mix, demo):
 
 def test_the_library_refuses_to_change_a_result(mix, demo):
     load(mix, demo("ideal_ct", 0))
-    with mix[0].open() as db, pytest.raises(sqlite3.IntegrityError, match="never changed"):
+    with mix[0].save() as db, pytest.raises(sqlite3.IntegrityError, match="never changed"):
         db.execute("UPDATE result SET outcome = '{}'")
 
 
@@ -250,9 +277,16 @@ def test_a_damaged_original_is_never_used(mix, demo, tmp_path, damage):
 def test_the_chart_and_the_readings_come_from_the_same_file(mix, demo, test):
     (saved,) = load(mix, demo(test, 0))
     chart, points = runs.chart(*mix, saved["id"]), runs.points(*mix, saved["id"])
-    assert chart["differs"] is False and chart["series"][0]["name"] == saved["file_name"]
-    assert points["step"] == 1 and points["total"] == len(points["rows"]) == len(chart["series"][0]["x"])
-    assert [r[1] for r in points["rows"]] == chart["series"][0]["x"] and [r[2] for r in points["rows"]] == chart["series"][0]["y"]
+    if test in ("apa", "hamburg"):                                       # one line for each wheel, after the average that APA has
+        chart["series"] = [s for s in chart["series"] if s["name"] != saved["file_name"]]
+        assert [s["name"] for s in chart["series"]] == {"apa": ["Left wheel", "Middle wheel"], "hamburg": ["Left wheel", "Right wheel"]}[test]
+    else:
+        assert chart["series"][0]["name"] == saved["file_name"]
+    assert chart["differs"] is False
+    step = 2 if test in ("dct", "apa", "hamburg") else 1                 # these files have more readings than are listed at once
+    assert points["step"] == step and points["total"] == len(chart["series"][0]["x"]) and len(points["rows"]) == math.ceil(points["total"] / step)
+    x, y = {"cold_scb": (2, 3), "dct": (5, 3)}.get(test, (1, 2))         # these two list every channel
+    assert [r[x] for r in points["rows"]] == chart["series"][0]["x"][::step] and [r[y] for r in points["rows"]] == chart["series"][0]["y"][::step]
 
 
 def test_the_chart_says_when_the_calculation_no_longer_gives_the_saved_numbers(mix, demo, monkeypatch):

@@ -87,7 +87,7 @@ def test_repeats_are_still_refused_among_samples_saved_before_tabs(old):
     library = Library(old[0])
     with pytest.raises(LibraryError, match="115 · 2 is already in the 115 mm tab"):
         change(library, "m", "s1", "A", {"number": "2"})
-    with library.open() as db, pytest.raises(sqlite3.IntegrityError):          # the library itself refuses it too
+    with library.save() as db, pytest.raises(sqlite3.IntegrityError):          # the library itself refuses it too
         db.execute("UPDATE sample SET same_as = ? WHERE id = 's1'", [store.same_as("115", "2", "115")])
 
 

@@ -63,6 +63,20 @@ test("an inflection point is chosen on the curve, compared, saved and taken back
   expect(back.results).toHaveLength(3);
 });
 
+test("the newest click always counts, however quickly it follows the last one", async ({ page, program }) => {
+  const mix = await program.withMix("Example");
+  await load(program, mix, "scb", demo("SCB").slice(0, 1), [{ dimensions: SIZE }]);
+  await page.goto(`/#/mix/${mix.id}`);
+  await page.getByRole("button", { name: "Choose the inflection point" }).click();
+  await expect(page.locator(".choosing .chartbox .nsewdrag").first()).toBeVisible();
+  for (const mm of [2.6, 2.27, 2.9, 2.4, 3.1, 2.2, 2.7]) {
+    // The first click and the next one land within a tenth of a second, which Plotly calls a double-click.
+    await clickAt(page, mm - 0.1);
+    await clickAt(page, mm);
+    await expect.poll(async () => Math.abs(parseFloat((await page.locator(".choosing th.n").nth(1).textContent())!.replace(/^\D+/, "")) - mm)).toBeLessThan(0.02);
+  }
+});
+
 test("a curve without a clear inflection point asks for one, and only takes a point after the peak", async ({ page, program }) => {
   const mix = await program.withMix("Example");
   // The load falls faster and faster, so the curve never bends back.

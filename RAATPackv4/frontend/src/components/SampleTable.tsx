@@ -1,7 +1,9 @@
 import { Fragment } from "react";
+import { Link } from "react-router-dom";
 import { COLUMNS, extraNames } from "../lib/columns";
-import { count, shown, time } from "../lib/format";
+import { average, count, shown, time } from "../lib/format";
 import type { Kind, Sample, SampleType } from "../lib/types";
+import Notes from "./Notes";
 
 const TITLES: Record<Kind, string> = { compacted: "Compacted samples", cut: "Cut samples" };
 
@@ -13,8 +15,8 @@ function changed(s: Sample, field: string): string {
   return `Was ${edits[0].old || "blank"}. Changed by ${last.person}, ${time(last.at)}`;
 }
 
-/** The saved samples of one tab, compacted and cut apart, with the air voids of each type averaged on their own. */
-export default function SampleTable({ data, edit }: { data: { samples: Sample[]; types: SampleType[] }; edit: (s: Sample) => void }) {
+/** Saved samples, compacted and cut apart, with the air voids of each type averaged on their own. Each name opens the page of its sample, except `here`, whose page this is. */
+export default function SampleTable({ mixId, data, here, edit }: { mixId: string; data: { samples: Sample[]; types: SampleType[] }; here?: string; edit: (s: Sample) => void }) {
   const byId = new Map(data.samples.map(s => [s.id, s]));
   return <>{data.samples.some(s => s.notes.length) && <WeightCheck />}{(["compacted", "cut"] as Kind[]).map(kind => {
     const types = data.types.filter(t => t.kind === kind);
@@ -30,7 +32,7 @@ export default function SampleTable({ data, edit }: { data: { samples: Sample[];
           <tbody>{types.map(t => (
             <Fragment key={t.type}>
               {t.samples.map(id => byId.get(id)!).map(s => (
-                <Fragment key={s.id}><tr className={s.notes.length ? "note" : ""}><th scope="row">{s.label}{s.cut_from && <span className="from"> from {byId.get(s.cut_from)?.label}</span>}</th>
+                <Fragment key={s.id}><tr className={s.notes.length ? "note" : ""}><th scope="row">{s.id === here ? s.label : <Link to={`/mix/${mixId}/sample/${s.id}`}>{s.label}</Link>}{s.cut_from && <span className="from"> from {byId.get(s.cut_from)?.label}</span>}</th>
                   <td className="act"><button className="btn sm" onClick={() => edit(s)} aria-label={`Edit ${s.label}`}>Edit</button>
                     {!!s.edits.length && <span className="tag">Edited</span>}</td>
                   {COLUMNS.map(c => {
@@ -40,12 +42,12 @@ export default function SampleTable({ data, edit }: { data: { samples: Sample[];
                   })}
                   {extras.map(x => <td className="n" key={x}>{s.extra[x]}</td>)}</tr>
                   {!!s.notes.length && <tr className="note why"><td colSpan={2 + COLUMNS.length + extras.length}>
-                    {s.notes.map(n => <div key={n}><b>Note: </b>{n}</div>)}</td></tr>}</Fragment>
+                    <Notes notes={s.notes} /></td></tr>}</Fragment>
               ))}
               {t.samples.length > 1 && <tr className="stat"><td colSpan={1 + COLUMNS.length}>{t.type}: average air voids of {count(t.with_air_voids, "sample")}
                   {t.with_air_voids < t.samples.length && ` (${t.samples.length - t.with_air_voids} blank)`}
-                  {t.sd !== null && <>, standard deviation {t.sd.toFixed(2)}</>}</td>
-                <td className="n main">{t.average === null ? "" : t.average.toFixed(2)}</td>
+                  {t.sd !== null && <>, standard deviation {average(t.sd)}</>}</td>
+                <td className="n main">{t.average === null ? "" : average(t.average)}</td>
                 {extras.map(x => <td key={x} />)}</tr>}
             </Fragment>
           ))}</tbody>

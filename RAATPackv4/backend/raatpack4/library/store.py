@@ -128,8 +128,20 @@ STEPS = [
     CREATE TRIGGER a_result_is_never_changed BEFORE UPDATE ON result
         BEGIN SELECT RAISE(ABORT, 'A saved result is never changed. A correction adds a new one.'); END;
     """,
+    # 2026-12-23: results left out of the averages. This is a new table only, so nothing saved before is changed.
+    """
+    CREATE TABLE left_out (
+        run_id      TEXT NOT NULL REFERENCES test_run(id) ON DELETE CASCADE,
+        wheel       TEXT NOT NULL,          -- empty for a test with one result for each file
+        reason      TEXT NOT NULL CHECK (trim(reason) <> ''),
+        at          TEXT NOT NULL,
+        person      TEXT NOT NULL,
+        PRIMARY KEY (run_id, wheel)
+    );
+    """,
 ]
 
+WAIT = 30                                   # seconds that one save waits for another
 DETAILS = ("name", "project", "client", "mix_type", "binder", "gmm", "notes")
 
 
@@ -142,17 +154,19 @@ def new_id() -> str:
 
 
 class Library:
-    def __init__(self, folder: Path):
+    def __init__(self, folder: Path, layout: Optional[int] = None):
+        """layout: an earlier layout, only for an older mix file. It is put into a library as it was, which is then brought up to date (mixfile.py)."""
+        steps = STEPS[:layout]
         folder.mkdir(parents=True, exist_ok=True)
         self.folder = folder
         self.file = folder / "mixes.db"
-        with self.open() as db:
+        with self._connect() as db:
             done = db.execute("PRAGMA user_version").fetchone()[0]
-            if done > len(STEPS):
+            if done > len(steps):
                 raise LibraryError("These mixes were saved by a newer RAAT-Pack 4. Install the newer version to open them.")
-            if 0 < done < len(STEPS):
+            if 0 < done < len(steps):
                 self._keep_a_copy(db, done)
-            for number, step in enumerate(STEPS[done:], start=done + 1):
+            for number, step in enumerate(steps[done:], start=done + 1):
                 db.executescript(f"BEGIN IMMEDIATE; {step} PRAGMA user_version = {number}; COMMIT;")
 
     def _keep_a_copy(self, db: sqlite3.Connection, layout: int) -> None:
@@ -167,8 +181,14 @@ class Library:
 
     @contextmanager
     def open(self) -> Iterator[sqlite3.Connection]:
-        """A connection whose changes are all saved together, or not at all if something fails."""
-        db = sqlite3.connect(self.file)
+        """A connection for reading. It cannot write, so nothing is ever saved without waiting its turn in save()."""
+        with self._connect() as db:
+            db.execute("PRAGMA query_only = ON")
+            yield db
+
+    @contextmanager
+    def _connect(self) -> Iterator[sqlite3.Connection]:
+        db = sqlite3.connect(self.file, timeout=WAIT)
         db.row_factory = sqlite3.Row
         db.execute("PRAGMA foreign_keys = ON")
         try:
@@ -177,14 +197,31 @@ class Library:
         finally:
             db.close()
 
+    @contextmanager
+    def save(self) -> Iterator[sqlite3.Connection]:
+        """A connection whose changes are all saved together, or not at all if something fails.
+
+        One save at a time, from the first thing it reads until it is done. Otherwise two saves at the same moment could both start from
+        the same values, and the second would undo the first.
+        """
+        with self._connect() as db:
+            try:
+                db.execute("BEGIN IMMEDIATE")
+            except sqlite3.OperationalError as e:
+                if "locked" not in str(e):
+                    raise
+                raise LibraryError("Something else is still being saved. Wait a moment and try again.") from None
+            yield db
+
     # ---- mixes ----
 
-    def create_mix(self, person: str, details: Dict[str, Any]) -> Dict[str, Any]:
+    def create_mix(self, person: str, details: Dict[str, Any], mix_id: str = "") -> Dict[str, Any]:
+        """mix_id: only for the example mixes, which have the same one on every computer."""
         values = {**{k: "" for k in DETAILS}, "gmm": None, **_checked(details)}
         if not values["name"]:
             raise LibraryError("Give the mix a name.")
-        mix_id, at = new_id(), now()
-        with self.open() as db:
+        mix_id, at = mix_id or new_id(), now()
+        with self.save() as db:
             db.execute(f"INSERT INTO mix (id, {', '.join(DETAILS)}, created_at, created_by) VALUES (?{', ?' * 9})",
                        [mix_id, *(values[k] for k in DETAILS), at, person])
             record(db, mix_id, person, "Created the mix", at=at)
@@ -206,7 +243,7 @@ class Library:
         values = _checked(details)
         if values.get("name") == "":
             raise LibraryError("Give the mix a name.")
-        with self.open() as db:
+        with self.save() as db:
             before = _mix(db, mix_id)
             for field, value in values.items():
                 if value != before[field]:

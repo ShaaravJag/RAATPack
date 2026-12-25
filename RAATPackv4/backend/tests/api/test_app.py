@@ -13,7 +13,7 @@ def test_the_server_answers_and_makes_its_folder(tmp_path):
     app = create_app(folder)
     assert not folder.exists()
     with TestClient(app, base_url="http://localhost") as page:
-        assert page.get("/api/health").json() == {"ok": True, "version": __version__}
+        assert page.get("/api/health").json() == {"ok": True, "app": "RAAT-Pack 4", "version": __version__}
     assert folder.is_dir()
 
 

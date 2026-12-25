@@ -66,7 +66,7 @@ The right-hand column was approved as the working behaviour on 2026-12-23. The l
 | D-4 | The Cold SCB tail exponent is capped at −2 instead of fixed at −2. Fixing it changes fracture energy by 3 to 10%, according to version 3's notes. | Keeps the cap. |
 | D-5 | On four-channel templates, the Time, Stroke, COD and Load correction rows are applied to COD, Load, Time and Stroke. | Keeps the behaviour and labels each row by what it really affects. |
 | D-6 | The SCB inflection search looks at the whole curve, and the fit is not redone after a manual pick. | Keeps it. |
-| D-7 | The Dynamic Modulus COV warning compares a percentage with 0.13, so it appears for almost any data. | Warns above 13%, which appears to be what was meant. No number changes. |
+| D-7 | The Dynamic Modulus COV warning compares a percentage with 0.13, so it appears for almost any data. | Warns when any point is above 13%, which appears to be what was meant. No number changes. *(Added in phase 3: version 2's test is true only when every point is above the limit. See the decision log.)* |
 | D-8 | Dynamic Modulus activation energy is held at 200,000 by its limits. | Keeps it. |
 | D-9 | If only the right wheel is "Max rut", version 2 averages the letters of the words as if they were numbers and shows a meaningless rut depth. | Shows "Max rut" for the average, as version 2 does when the left wheel is the problem. This is the one place version 4 would not repeat version 2's output. |
 
@@ -152,6 +152,12 @@ Mix
 ### 5.1 Mixes (home)
 A searchable list of mixes showing the project, date, tests run and number of samples. Searching a sample number finds its mix.
 
+**One box finds both.** A mix is found by any words of its name, project, client, mix type or binder. A sample is found by its number, or by its type and number together, however the dot, spaces and capitals are typed. Exact matches come first, then numbers and names that start with what was typed. Each sample found shows its mix and opens its own page. Added 2026-12-24 with task 41.
+
+**Two example mixes can be added with one button,** for the demo and for looking around. Everything in them is made up. RAAT-Pack makes them on the spot from the files in `example-data`, by the steps an engineer takes, so every number comes from this program's own calculations. The button goes away once they are there. Added 2026-12-25 with task 50.
+
+**Example data is always marked.** A mix with an example file or an example sample in it says so on every page, in every chart, beside its name in lists, and in every export: each PDF page, each Excel sheet, each row of a CSV file and each picture. If only a part of the mix is made up, it says how much. The mark is worked out from what is in the mix and is not stored. A practice mix therefore has it too, a new name does not take it away, and it is gone when the example data is taken out. In Excel no other cell moves.
+
 ### 5.2 Mix page
 One page per mix, with these sections in the order the work happens:
 
@@ -164,6 +170,8 @@ One page per mix, with these sections in the order the work happens:
 ### 5.3 Adding a test
 Choose the test, drop in the machine files, then match each file to the sample or samples it tested. The program suggests matches from file names, and the engineer confirms them. Standard conditions are pre-filled and can be changed. If the machine file records a condition, both values are shown whenever they differ.
 
+**Conditions are saved with each result and never change a number.** The usual ones for each test are kept in the settings, and stay blank until the lab enters them, because no version of RAAT-Pack has recorded what is usual. HT-IDT files name the temperature and the sample's size, Beam Fatigue files name the frequency, the strain and the size, and wheel tests show the last pass. What a file says is never filled in for the engineer: the lab's HT-IDT sample files say 25 °C and 62 to 95 mm, and the version 2 report made from them says 44 °C and 150 mm. Passes are compared to the nearest hundred, because a test ends a few early or late. The other files either have no such fields or leave them blank. Added 2026-12-23 with task 35.
+
 **The file template is never chosen for the engineer.** Version 3 starts with the "Default" one, and the wrong template can read a file without any error: "Default - IDEAL-CT" gives a CT Index of 20,001 for a demo file whose right answer is 116.5. The engineer chooses it once, and the next load of the same test in that mix starts with the same one. Before anything is saved, the program shows the largest readings and the curve of every file.
 
 **A saved result does not change by itself.** If a sample's name or air voids are corrected later, the test says so and offers to calculate again. A result keeps its whole template, so changing or removing a template does not touch it. Each time a chart is drawn, the program calculates again from the stored file and says so if the numbers are not the saved ones.
@@ -171,6 +179,12 @@ Choose the test, drop in the machine files, then match each file to the sample o
 Manual picks, SCB trimming, the Cold SCB tail choice, templates, chart views, the raw data view and the Dynamic Modulus steps all carry over from version 3.
 
 **A point is tried before it is saved.** Version 2 asked "Is this Slope ok?" after a pick and "Is this ok?" after a trim. Version 4 shows the new results beside the saved ones, and the engineer can click again, type the displacement, save or cancel. An inflection point has to be after the peak and on the curve, and a trim has to be before the peak. Choosing another file template clears both, and the record says so.
+
+**The Cold SCB tail counts until someone leaves it out.** Version 3 asked when a report was made: all tails, none, or only the chosen samples. Version 4 asks beside the results and saves the answer with each result, because it changes the fracture energy. The fracture energy without and with the tail is shown beside each choice, and every sample says whether its tail is counted. Choosing another file template keeps the choice.
+
+**A wheel test file has several samples.** The engineer adds each one, because a file name does not say which were under the wheels. Each sample is kept with its own air voids, and the result shows their average with every value beside it. If one is blank, the average says how many it is taken over. Averages are rounded as Excel shows them, so 6.475 reads 6.48.
+
+**Hamburg slopes can be chosen by hand, one at a time.** Each is chosen on the curve of its own wheel, tried before it is saved, and has to be inside the test, with creep before stripping. As in version 2, that changes the rut of the wheel to the deepest one measured, and the screen says so before anything is saved.
 
 ### 5.4 Side by side
 
@@ -185,20 +199,117 @@ Manual picks, SCB trimming, the Cold SCB tail choice, templates, chart views, th
 | S-7 | A sample page shows everything about one sample: weights, both sets of air voids, every test and every result. |
 | S-8 | If any wheel in an average reads "Max rut", the average rut reads "Max rut" as well, following version 2. It never quietly averages only the better wheels. |
 
+**What counts as tested in the same way.** Two results share an average only when the ageing of their samples and every condition of the test are equal. A condition that was entered counts first. If none was entered, what the machine file says is used to keep results apart, and the group says that it comes from the file. A condition that is missing in one result is never taken to be the same as the one entered in another. Results without any conditions still share an average, with a note that the program cannot tell whether they were tested alike. Ageing goes by the name the sample has now, so a corrected name moves its result at once. Added 2026-12-23 with tasks 37 to 39, as is everything below.
+
+**APA files are grouped by their last reading, not by the planned cycles,** to the nearest hundred, because an APA rut is simply the last reading. A Hamburg rut is always the one at 20,000 passes, so its last pass does not separate results. An estimated one is marked and has the measured rut beside it, and a note says so when the estimate is lower than what was already measured, because that makes the average too low.
+
+**A wheel test file with both aged and unaged samples has no average here.** Which sample was under which wheel is not recorded (M-4), so nobody can say which rut belongs to an aged sample. Its own results stay in the table.
+
+**Leaving out is done for one result:** a sample, or one wheel of a file. The reason is saved with the name and the time, and can be changed. Leaving out, changing the reason and putting back are all in the history. The saved result never changes. A file that could not be calculated is not in the average anyway, and says so. The air voids of a wheel test count once for each file, not once for each wheel.
+
+**The reasons are stored in a table of their own.** An existing library gets that empty table the first time it is opened, after a copy of it is made. Nothing that was saved before is changed.
+
+**Every curve has a colour and, after eight, a dash.** Eight colours that differ for every kind of colour vision are used in a fixed order, and the ninth curve is the first colour in dashes. A curve keeps its colour when it is left out, hidden or moved to another group.
+
+Dynamic Modulus compares its specimens on its own page, at every temperature and frequency, and side by side links to it.
+
+**The sample page** shows a sample with the compacted one it was cut from and everything else that was cut from it, so the air voids before and after cutting are always together. Under that are its tests, with every result, chart and correction, as on the page of the mix. The page of a compacted sample also shows the tests on what was cut from it. For a wheel test it says that the results are of every wheel, because which sample was under which wheel is not recorded (M-4). A sample's name opens its page in the table of samples and in a search. In a table of results, choosing the row shows the link. Added 2026-12-24 with task 41.
+
+### 5.4a Reports
+
+Added 2026-12-24 with tasks 43 to 46. They are made on the Reports page of a mix.
+
+**Each test has version 3's report,** in Excel, PDF, CSV or as a picture of its charts. The samples are chosen first. APA, Hamburg and Beam Fatigue reports are about one file, and a Dynamic Modulus report is about one master curve, as in version 3. If not every sample of a group is chosen, the report says which ones are missing, so its average is not taken for the one over all of them.
+
+**The report of a whole mix is new.** It has a summary with the main result of each group, every sample with its weights and air voids, each test with its averages, curves and trend lines, and each Dynamic Modulus test with all its master curves. Its averages and trend lines are the ones on the side by side page. It is available in Excel and PDF.
+
+**Nothing is calculated for a report.** Values are the saved results, and averages come from the function that is used everywhere (C-6). Each machine file is calculated again to draw its curve. If that no longer gives the saved numbers, there is no report and the program says why. In Excel the averages are formulas over the rows above them, except where Excel would give something else: an average that reads "Max rut", and the air voids of a wheel test, which count once for each file.
+
+**A finished report is a new file each time,** in the folder `exports` beside the mixes, and is never written over. It can be opened from the program or downloaded. The date and the technician are typed for each report and are not kept.
+
+**Every report has an ID,** such as `20261224-130509-3F9A1C`. It is in the name of the file, in the notes, and at the bottom of every PDF page. The first part is when the report was made. The last six characters are worked out from the results themselves, so every report of the same results ends the same, and a changed result gives a different ending. A CSV file or a picture has no audit pages, but its ID leads to the Excel or PDF report of the same samples.
+
+**Excel and PDF reports end with audit pages,** as one more sheet or as pages after the report. The report in front of them is version 3's, unchanged except for the note with the ID and, in a PDF, the ID and page numbers at the bottom. The audit pages list for each machine file:
+
+- Its name, its fingerprint, who loaded it and when
+- How it is read: the template, and the column, unit and sign of each reading
+- The samples, the air voids, how those were entered and every correction to them
+- The sizes and conditions that were entered, and those that the file itself gives
+- What was chosen by hand, and what was left out and why
+- Who calculated it, when, and with which program, calculation files and libraries
+- Every saved value and average before rounding
+- Every change since it was first calculated, with who, when, and the main result before and after
+- The calculation decisions behind it, such as D-3. Each is explained once at the end. A test keeps that list complete against `docs/calculation-decisions.md`
+
+SCB strength is saved but is in no report, because its number does not fit its unit (D-11). Making a report is not written in the mix's history.
+
+### 5.4b A mix as one file
+
+Added 2026-12-24 with task 47. "Save as one file" is on the page of a mix, and "Open a mix file" is on the Mixes page.
+
+**The file holds everything the library has about one mix:** its details, samples, results, what was left out and why, the whole history, and every machine file that a result was ever made from. What was corrected or removed is in it too, because the history would not be complete without it. The screen says so, because whoever gets the file can see all of that. Settings, the logo and the lab's own list of templates stay on the computer. Each result already has its own copy of the template it was read with.
+
+**Its name ends with .raatmix.** It is a zip that can be opened without RAAT-Pack: `mix.json` has the data, `files/` has the machine files, and `fingerprint.txt` is the fingerprint of `mix.json`. It is saved in `exports`, beside the reports, and is never written over.
+
+**Every part is checked before anything is saved.** The file has to be whole, every fingerprint has to match, and the mix is first put into a temporary library and shown from there. If anything is wrong, the program says what, and nothing on the computer changes. A file from an older version 4 is brought up to date. A file from a newer one is refused. A mix with a stored machine file that is missing or damaged cannot be saved as one file, because it could not give the same results.
+
+**A mix that is already on the computer is never replaced.** The program says whether the file is the same, newer or older, or whether both were changed. The file can then be opened as a second copy, which is a mix of its own. Taking over only the changes from a newer file is not part of this version.
+
+The fingerprints show damage and careless changes. They do not prove who made the file.
+
+### 5.4c Recheck
+
+Added 2026-12-24 with task 48. "Recheck" is on the page of a mix.
+
+**Every saved result is calculated again** from its stored machine file and its saved inputs, and every number is compared with the one on record. That includes the results from before a correction and those of files that were removed, because the history and the reports refer to them. For a wheel test, the average air voids of its samples are worked out again too.
+
+**Nothing is saved or changed,** not even in the history, so a recheck can be done at any time.
+
+| Answer | When |
+|---|---|
+| Same | Every number is the same, to the last digit |
+| Same, except for the last digits | No number is off by more than one part in a million. The largest difference is shown. This is normal between kinds of computers, and a warning on the same kind |
+| Different | A number is off by more than that, is missing or extra, or the result could be calculated then and not now, or the other way round |
+| Not checked | A stored machine file is missing or damaged, or the calculation stopped. The file is named, and the other results are still checked |
+
+**Every difference is named,** with the number on record, the number now and the size of the difference. For one result the 50 largest are listed, and the rest are counted.
+
+**The calculation files are checked as well.** If they are not the approved ones, the answer proves nothing, and the screen says so.
+
+What it cannot check is what was typed or pasted, such as weights, sizes and air voids, because no machine file has it. It also compares numbers only, not the wording of notes and warnings.
+
 ### 5.5 Notes and warnings
-Warnings point something out. They never say pass or fail, and never change a number.
+Warnings point something out. They never say pass or fail, and never change a number. The limits below are in the settings, except those for Dynamic Modulus, which are version 2's.
 
 - Air voids missing, or more than 0.5 percentage points away from the group's average (can be changed)
 - Scatter (COV) above 15% (can be changed for each test)
 - A result estimated beyond the end of the test
+- A Hamburg rut that is estimated to be lower than the rut that was already measured, with both numbers. Shown before saving, on the page of the mix, side by side and in every report. Only for tests that stopped early. Approved by the user 2026-12-25. See D-2 in the decision log
 - An inflection point or slope that needs a manual pick
+- A Cold SCB sample whose tail could not be fitted, so its fracture energy is without one
 - A file whose highest load is its very first reading, which usually means the wrong file template. Shown before saving and beside a saved result. Approved by the user 2026-12-23. It does not catch wrong units or wrong dimensions
+- A file whose own column headings or units say something else than its file template, such as a column called "Time" that is read as the displacement, or a load in N that is read as kN. Shown before saving, beside a saved result and in every report. Approved by the user 2026-12-25. It only works for headings and units it knows, and says nothing about the others. The rules are in `library/headings.py`
+- A Hamburg file loaded as APA, or the other way round, going by the headings in the file. A Hamburg file read as APA gives ruts that look right but are not. Shown before saving and beside a saved result. Added 2026-12-23 with task 31
 - A Dynamic Modulus fit with R² below 0.95, or COV above 13%
+- Dynamic Modulus readings that are not used, because the file with the most frequencies has none at that frequency. Versions 2 and 3 leave them out without a word. Added 2026-12-23 with task 32
 - A pasted air void that does not match its weights
+
+The two limits work like this. A note appears when a value is more than the limit, not when it is exactly on it. Air voids are compared with the average of the results that count in their own group. For a result that is negative, such as a slope, the size of the COV counts. A result that is left out is not looked at. The value that is meant is also marked in the table. All of these rules are in `added/notes.py`. Added 2026-12-24 with task 40.
+
+**On the first page of a mix report,** an average has "See below" beside it when one of its results is doubtful, and the reasons are listed under the table: a doubtful template or a wheel file of another test, sizes or conditions that differ from what the file says, a file that could not be calculated, an estimated rut that is lower than what was already measured, a point that still has to be chosen, a sample that was changed after the result was saved, and the Dynamic Modulus warnings. Each is said once, with every sample it is about. Results that are left out are not looked at. A wide scatter is not repeated there, because the COV is already in the table. Approved by the user 2026-12-25.
 
 ### 5.6 Estimates at untested conditions
 - **Dynamic Modulus:** the existing master curves.
 - **Air voids (new in v4):** a straight-line fit through samples of one mix, one test and one set of conditions. It needs at least three samples covering a wide enough range, works only inside the tested range, and shows its equation and R².
+
+**When there is a line** (added 2026-12-24 with task 42; the lab can change the first two numbers, which are at the top of `added/trend.py`):
+
+- At least three samples with *different* air voids. A straight line always fits the averages of two, so it would say nothing.
+- At least 1 percentage point between the lowest and highest. Samples made to one target, such as 7.0 ± 0.5 %, can be that far apart by chance. No standard was found that gives this number. It is a choice.
+- The groups are those of side by side. Results that are left out, failed or without air voids are not used. If any wheel reads "Max rut", there is no rut line, for the reason in S-8.
+- In a wheel test each wheel is one point, at the average air voids of its file.
+
+When one of these is not met, the screen says which instead of drawing a line. The formulas are those of Excel's SLOPE, INTERCEPT and RSQ, so a line can be checked in a sheet. R² says how close the results are to the line, and not that air voids are the cause.
 
 No other estimates are made.
 
@@ -274,8 +385,10 @@ npm test                                                 # screen logic
 npm run test:e2e                                         # the full workflow in a real browser
 
 # desktop builds
-./build/build_mac.sh
-.\build\build_windows.ps1
+./build/build_mac.sh                                     # makes and checks build/dist/RAATPack4.app
+python build/check_app.py PROGRAM                        # does a packaged program calculate the same as the project?
+RAATPACK4_APP=PROGRAM npx playwright test                # from frontend: the full workflow in the packaged program
+powershell -ExecutionPolicy Bypass -File build\build_windows.ps1     # on Windows: build\dist\RAATPack4-VERSION-windows.zip. GitHub does this: release-v4.yml
 ```
 
 ### Folders
@@ -299,6 +412,17 @@ RAATPackv4/
 ```
 
 Version 4 keeps its data in its own folder on the computer, so installing it cannot affect version 3.
+
+### The packaged program
+Added 2026-12-25 with task 51. Someone opens it with a double click. It has its own window, brings its own Python and libraries, and needs no internet.
+
+- **It calculates with the approved files themselves.** They stay readable files inside the program, and it runs from them. So a recheck compares what really calculates with the approved fingerprints.
+- **It has to match the project to the last digit.** `build/check_app.py` calculates every kind of test in both and stops the build if one number differs.
+- **It uses the same saved mixes** as version 4 started from the project, in the same folder. A program that is older than the saved mixes leaves them alone and says so.
+- **The Mac app is for macOS 14 or newer on Apple processors.** It is not signed by a registered developer. Another Mac blocks it the first time, until someone allows it under System Settings > Privacy & Security > Open Anyway.
+- **The Windows program is for Windows 10 and 11, 64-bit** (task 52). GitHub makes it, compares it with the project, and opens it on a second computer that did not make it. It is not signed either, so Windows may ask for More info > Run anyway. Its window needs Edge WebView2, which Windows 11 has and nearly every Windows 10. Without it, version 4 opens in the browser.
+- **Both read files as UTF-8,** so a machine file with unusual letters is read the same on both.
+- **Tags for version 4 start with `raatpack4-v`.** Tags that start with `v` publish version 3. A version 4 release is not marked "latest", because that is where the lab finds version 3.
 
 ### Code style
 Names say what a value is and carry its unit. New formulas cite their source.

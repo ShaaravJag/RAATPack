@@ -1,12 +1,14 @@
 """Requests about mixes, and about who is using the program."""
 from __future__ import annotations
 
-from typing import Optional
+from datetime import datetime
+from typing import Any, Dict, Optional
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, File, Form, Request, UploadFile
 from pydantic import BaseModel
 
-from ..library import person
+from ..library import examples, exports, mixfile, person
+from ..library import recheck as check
 from ..library.store import Library
 
 router = APIRouter()
@@ -45,21 +47,51 @@ def put_person(request: Request, body: Name):
     return {"name": person.write(request.app.state.data_folder, body.name)}
 
 
-@router.get("/mixes")
-def list_mixes(request: Request):
-    return library(request).mixes()
+def marked(request: Request, mix: Dict[str, Any]) -> Dict[str, Any]:
+    """A mix, with what to say about the example data in it."""
+    return {**mix, "example": examples.of(library(request), mix["id"])}
 
 
 @router.post("/mixes")
 def create_mix(request: Request, body: MixDetails):
-    return library(request).create_mix(who(request), body.model_dump(exclude_unset=True))
+    return marked(request, library(request).create_mix(who(request), body.model_dump(exclude_unset=True)))
+
+
+@router.get("/examples")
+def list_examples(request: Request):
+    return examples.listed(library(request))
+
+
+@router.post("/examples")
+def add_examples(request: Request):
+    return examples.add(library(request), who(request))
 
 
 @router.get("/mixes/{mix_id}")
 def get_mix(request: Request, mix_id: str):
-    return library(request).mix(mix_id)
+    return marked(request, library(request).mix(mix_id))
 
 
 @router.patch("/mixes/{mix_id}")
 def change_mix(request: Request, mix_id: str, body: MixDetails):
-    return library(request).change_mix(mix_id, who(request), body.model_dump(exclude_unset=True))
+    return marked(request, library(request).change_mix(mix_id, who(request), body.model_dump(exclude_unset=True)))
+
+
+@router.post("/mixes/{mix_id}/file")
+def save_as_one_file(request: Request, mix_id: str):
+    """The mix with its machine files as one file, in the folder with the reports."""
+    from ..reports.spec import file_part
+    here, name = request.app.state.data_folder, library(request).mix(mix_id)["name"]
+    data = mixfile.pack(library(request), mix_id, who(request))
+    saved = exports.save(here, file_part(name, "Mix"), f"{datetime.now():%Y%m%d-%H%M%S}", mixfile.ENDING, data)
+    return {"name": saved, "folder": str(exports.folder(here))}
+
+
+@router.get("/mixes/{mix_id}/recheck")
+def recheck(request: Request, mix_id: str):
+    return check.recheck(library(request), mix_id)
+
+
+@router.post("/mixes/open")
+def open_a_file(request: Request, file: UploadFile = File(), second_copy: bool = Form(False)):
+    return mixfile.unpack(library(request), who(request), file.filename or "", file.file.read(), second_copy)

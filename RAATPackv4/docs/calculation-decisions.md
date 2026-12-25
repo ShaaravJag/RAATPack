@@ -4,17 +4,19 @@ Every place where version 4's calculations differ from version 3's or version 2'
 
 Version 2, the MATLAB program, is the authority. "The user" is the person leading version 4. **No entry has been signed off by the lab yet.**
 
+The audit pages of a report name the entries behind each result, with one sentence about each. Those sentences are in `raatpack4/reports/decisions.py`. A new entry here fails a test until it is added there too.
+
 | ID | Subject | State |
 |---|---|---|
 | BASE | Version 3's calculations copied into version 4 | Locked 2026-12-23 |
 | F-1, F-2, F-3, F-6, F-7 | Version 3 differed from version 2 | Corrected 2026-12-23 |
 | F-4 | Version 2's `.dat` layouts | Added 2026-12-23, not tested against a real file |
-| F-5 | Missing warning | Approved in the spec. Task 34 adds it to the Dynamic Modulus screen |
+| F-5 | Missing warning | Added to the Dynamic Modulus screen 2026-12-23 |
 | F-8 | Standard deviation with one replicate: blank, where version 2 prints 0 | Kept different from version 2, decided 2026-12-23 |
 | D-1 to D-9 | Version 2 itself looks wrong | Working behaviour approved by the user, waiting for the lab |
 | D-10 | Version 2 itself looks wrong: time in minutes is not converted | Follows version 2, not yet put to the lab |
 | D-11 | Version 2 itself looks wrong: SCB strength is not in MPa | Follows version 2, not yet put to the lab |
-| N-1 to N-4 | Things to know when comparing with old reports | For information |
+| N-1 to N-10 | Things to know when comparing with old reports | For information |
 
 ## The starting point
 
@@ -117,7 +119,7 @@ Version 2's file pickers for APA, Hamburg and Beam Fatigue also listed `.dat`, b
 
 ### F-5
 
-**Dynamic Modulus fit warning.** Version 2 warned when R² was below 0.95. Version 3 does not. No number changes.
+**Dynamic Modulus fit warning. Added 2026-12-23.** Version 2 warned when the R² of phase angle against log E\* was below 0.95, for each sample and for the average. Version 3 does not. Version 4 warns again, and names the samples and their R². No number changes. See N-7 for a slip in version 2's own test.
 
 ### F-6
 
@@ -166,6 +168,22 @@ The right Hamburg wheel's 20 mm check looks at the left wheel's value. **Version
 
 Hamburg rut at 20,000 passes comes from a fitted curve, even if the test stopped earlier. **Version 4** keeps it, labels it "estimated beyond the test", and shows the deepest measured rut and last pass beside it.
 
+**The estimate can be smaller than the rut that was already measured,** which cannot happen in the machine. Measured on 2026-12-25, with task 49. Both Hamburg sample files were cut short with `scripts/shorten_hamburg.py`. The left wheel of each, in mm:
+
+| Stopped at | File 1: estimate at 20,000 | File 1: measured so far | File 2: estimate at 20,000 | File 2: measured so far |
+|---|---|---|---|---|
+| 16,000 | −1.66, so "Max rut" | 3.58 | −1.66, so "Max rut" | 1.82 |
+| 17,000 | 1.65 | 3.72 | 0.21 | 1.85 |
+| 18,000 | 3.05 | 3.83 | 1.23 | 1.86 |
+| 19,000 | 3.73 | 3.96 | 1.67 | 1.88 |
+| 20,000 (whole test) | 4.03 | 4.10 | 1.84 | 1.89 |
+
+The curve that version 2 fits is only good where there are readings. Numbers between 0 and 20 mm look believable, so F-1 does not catch them.
+
+**Version 4** changes no number. It points out every estimate that is lower than what was measured, with both numbers: before saving, on the page of the mix, side by side and in the reports (approved by the user 2026-12-25, task 49a). A whole test is not looked at. Its rut comes from the same curve, which smooths the readings, so it can be a few hundredths of a mm lower as well. A test that stopped just before 20,000 passes gets the warning for such a small difference too, because there is no limit for how much is too much.
+
+Two questions for the lab: whether an early-stopped test should report this estimate at all, and whether a difference of a few hundredths should be pointed out.
+
 ### D-3
 
 The last two readings of each Hamburg wheel are dropped. **Version 4** keeps this and notes it in the audit record.
@@ -186,6 +204,8 @@ The SCB inflection search looks at the whole curve, and the fit is not redone af
 
 The Dynamic Modulus COV warning compares a percentage with 0.13, so it appears for almost any data. **Version 4** warns above 13%. No number changes.
 
+Version 2's test (`DynamicModulus.m` line 5245) also looks at the whole list of points at once, which in MATLAB is true only when every point is above the limit. **Version 4** warns when any point is, and says how many, which is the largest and where. With the sample files, 6 of 19 points are above 13%, so version 4 warns. Version 2's test with 13% in it would have stayed silent, because the other 13 points are below. This has not been put to the lab.
+
 ### D-8
 
 Dynamic Modulus activation energy is held at 200,000 by its limits. **Version 4** keeps this.
@@ -201,6 +221,8 @@ Found 2026-12-23. A four-channel template whose time is in minutes is never conv
 ### D-11
 
 Found 2026-12-23. The SCB strength is labelled MPa, but the number is about 21,000 times too large for that: 9,533 for the first sample file, where the load and the sample's size give 0.45 MPa. Version 2 multiplies by 21,036,021.444 (`FIfinder.m`, line 136), which is 1000 × 145.038². One 145.038 turns MPa into psi, so the conversion seems to be applied twice. The strength is shown on the screen of versions 2 and 3, but not on their reports, and no other result uses it. **Version 4** shows the same number. This has not been put to the lab.
+
+The strength is in no report of version 4 and not on its audit pages (task 46).
 
 ## Things to know when comparing with old reports
 
@@ -227,6 +249,31 @@ Found 2026-12-23. The SCB strength is labelled MPa, but the number is about 21,0
 ### N-6
 
 **The SCB chart marks the chosen inflection point twice.** Version 3 also draws it as one of the "Other candidate roots", because it compares the exact point with the nearest reading. Version 4 has the same marks and draws the chosen one on top. No number changes.
+
+### N-7
+
+**Version 2's R² warning for the average looked at sample 3.** The message says "averaged sample data", but the test before it uses the R² of sample 3 (`DynamicModulus.m` line 5233). A poor average with a good sample 3 gave no warning, and a poor sample 3 gave two. Version 4 uses the average's own R². No number changes.
+
+### N-8
+
+**Witczak predicts at the temperature chosen for shifting.** Version 2 calculates the Witczak E\* again when the master curves are run, at the target or the chamber temperature, whichever is chosen (`DynamicModulus.m` lines 5446 to 5784). In version 3 the prediction is its own step and keeps the temperature that was chosen when it was run, so changing the choice afterwards mixes the two. Version 4 calculates everything again on every save, so it always does what version 2 does. With target temperatures all three are the same.
+
+### N-9
+
+**A Hamburg rut comes from the file's own average columns, not from its depth columns.** Version 2 reads columns 23 and 25 of the raw data sheet, "L Avg" and "R Avg" (`HAMopen.m`), and versions 3 and 4 do the same. In `HAM Demo File 2.xlsx` and all four APA samples, those columns are the average of the depths beside them. In `HAM Demo File 1.xlsx` they are not: the left one differs by up to 2.25 mm and the right one by up to 0.58 mm, in every reading, and its depth columns are the same as those of File 2. Its rut is 4.03 mm on the left, as in version 2's report, and its depth columns alone would give 1.84 mm. The program does not point this out. Found on 2026-12-23, while the averages of side by side were checked by hand.
+
+### N-10
+
+**Where a version 4 report looks different from version 3's.** The numbers are the same, and a test compares the Excel and CSV report of nine tests and all six master curves with version 3's own files, cell by cell. These few things differ on purpose:
+
+- An exact half is rounded as Excel shows it, in every kind of file. Air voids of 6.85 read 6.9. Version 3's CSV and PDF reports said 6.8, while its Excel report said 6.9.
+- The COV of a slope reads 52.7, as in version 2's reports and version 3's own PDF. Version 3's Excel report showed it as 5.27E+01.
+- The temperature at the top of an APA report reads 64C, like every other test. Version 3 left it as it was typed.
+- Version 4 adds notes under version 3's own: samples that were left out and why, estimates beyond the end of a test (marked †), points chosen by hand, a machine file that says something else than what was entered, the conditions, which air voids were used and the machine files. A CSV file has them in one more column.
+- There is no average when the samples were not all tested in the same way (S-5). Version 3 averaged whatever was chosen.
+- In the PDF, column names show their units in full and long notes stay on the page.
+
+The SCB strength (D-11) and the other results that version 3 shows on the screen but not in its reports are not in version 4's reports either. Found and decided on 2026-12-24, with tasks 43 to 45.
 
 ## Matched by reading the code only
 

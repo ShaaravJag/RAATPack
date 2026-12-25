@@ -5,11 +5,14 @@ mistaken for the original. Its own name is in the library, beside the test it wa
 """
 from __future__ import annotations
 
+import gc
 import hashlib
 import os
 import re
 import uuid
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from typing import Any, Callable
 
 from .errors import LibraryError
 
@@ -44,6 +47,19 @@ def read(folder: Path, sha256: str, name: str) -> bytes:
     if fingerprint(data) != sha256:
         raise LibraryError(f"The stored copy of {name} has been changed or damaged, so it was not used. Its saved results are not affected.")
     return data
+
+
+def on_disk(name: str, data: bytes, read: Callable[[Path], Any]) -> Any:
+    """What `read` gives for a temporary copy of a file. The calculations read a file under its own name, because they use its ending and
+    put the name in their messages."""
+    with TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+        path = Path(folder) / re.sub(r'[<>:"|?*]', "_", name)
+        path.write_bytes(data)
+        try:
+            return read(path)
+        finally:
+            if os.name == "nt":
+                gc.collect()                # Windows cannot delete the copy while the Excel reader still holds it
 
 
 def _path(folder: Path, sha256: str) -> Path:

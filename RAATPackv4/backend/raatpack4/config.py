@@ -19,5 +19,11 @@ def data_folder() -> Path:
     return base / "RAATPack4"
 
 
-TEMPLATES = Path(__file__).resolve().parents[1] / "data" / "templates"
-SCREENS = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+_BACKEND = Path(__file__).resolve().parents[1]
+# In the packaged program everything is in one folder. In the project, the screens and the examples are beside the backend.
+_AROUND = _BACKEND if getattr(sys, "frozen", False) else _BACKEND.parent
+
+TEMPLATES = _BACKEND / "data" / "templates"
+EXAMPLE_FILES = _BACKEND / "data" / "example_files.txt"
+SCREENS = _AROUND / "frontend" / "dist"
+EXAMPLES = _AROUND / "example-data"

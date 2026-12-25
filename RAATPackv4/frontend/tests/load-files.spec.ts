@@ -84,6 +84,21 @@ test("an answer is kept when more files are added, and unusual choices are point
   await expect(page.getByText("SCB/DCT · 4 is used for more than one IDEAL-CT file.")).toBeVisible();
 });
 
+test("every different warning about the headings is shown, before saving and after", async ({ page, program }) => {
+  const mix = await program.withMix("Example");
+  await page.goto(`/#/mix/${mix.id}/add-test?test=htidt`);
+  await page.getByLabel("File template").selectOption({ label: "Default - HT-IDT" });
+  await page.locator("input[type=file]").setInputFiles([...demo("HTIDT").slice(0, 2), demo("IDEAL-CT")[0]]);
+  const alerts = page.getByRole("alert");
+  await expect(alerts).toHaveCount(2);
+  await expect(alerts.nth(0)).toContainText("Check the file template for HTIDT Demo File 1.csv, HTIDT Demo File 2.csv. The file's own headings do not match the file template. Column 1 is “Time”, but it is read as the displacement. By its headings, the displacement is in column 3. The strength comes from the load alone, so only the curve is wrong.");
+  await expect(alerts.nth(1)).toContainText("Check the file template for IDEALCT Demo File 1.xlsx. The file's own headings do not match the file template.");
+  for (const file of ["HTIDT Demo File 1.csv", "HTIDT Demo File 2.csv", "IDEALCT Demo File 1.xlsx"]) for (const size of ["Thickness (mm)", "Diameter (mm)"]) await page.getByLabel(`${size} for ${file}`).fill("150");
+  await page.getByRole("button", { name: "Save 3 files" }).click();
+  await expect(page.getByText("Check the file template of HTIDT Demo File 1.csv, HTIDT Demo File 2.csv.")).toBeVisible();
+  await expect(page.getByText("Check the file template of IDEALCT Demo File 1.xlsx.")).toBeVisible();
+});
+
 test("the wrong template is pointed out before saving and after, and never blocks", async ({ page, program }) => {
   const mix = await program.withMix("Example");
   await page.goto(`/#/mix/${mix.id}/add-test?test=ideal_ct`);
@@ -92,6 +107,7 @@ test("the wrong template is pointed out before saving and after, and never block
   await page.locator("input[type=file]").setInputFiles(demo("IDEAL-CT")[0]);
   await expect(warning).toBeVisible();
   await expect(page.getByText("Check the file template for IDEALCT Demo File 1.xlsx.")).toBeVisible();
+  await expect(page.getByRole("alert")).toContainText("Column 1 is “Time”, but it is read as the displacement. Column 2 is “STROKE”, but it is read as the load.");
   await template.selectOption({ label: "MTS TWSX (stroke mm, load kN) - IDEAL-CT, Bond" });
   await expect(page.getByText("up to 14.49 mm and 21.54 kN")).toBeVisible();
   await expect(warning).toBeHidden();

@@ -21,10 +21,17 @@ export function shown(value: number | null | undefined, decimals: number): strin
   return value.toFixed(Math.max(decimals, String(value).split(".")[1]?.length ?? 0));
 }
 
+/** An average rounded as Excel shows it: half goes away from zero, going by the digits Excel keeps. toFixed alone turns 6.475 into 6.47. */
+export function average(value: number, decimals = 2): string {
+  const near = Math.round(Number(`${Number(Math.abs(value).toPrecision(15))}e${decimals}`)) / 10 ** decimals;
+  return (value < 0 ? -near : near).toFixed(decimals);
+}
+
 export const count = (n: number, thing: string) => `${n} ${thing}${n === 1 ? "" : "s"}`;
 
-/** A result rounded for the screen, as version 3 shows it. The saved value keeps every digit. */
-export function result(value: number | null | undefined, field: { decimals: number; scientific: boolean }): string {
+/** A result rounded for the screen, as version 3 shows it. The saved value keeps every digit. Words, such as "Max rut", stay as they are. */
+export function result(value: number | string | null | undefined, field: { decimals: number; scientific: boolean }): string {
   if (value === null || value === undefined) return "–";
+  if (typeof value === "string") return value;
   return field.scientific ? value.toExponential(2) : value.toFixed(field.decimals);
 }

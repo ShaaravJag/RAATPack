@@ -1,9 +1,11 @@
-import type { Chart, Correction, Entered, FilePreview, FromWeights, Kind, Mix, MixDetails, MixListed, Numbers, Points, Preview, Run, Samples, Template, TemplateList, TemplateTry, Tests, Tried, Values } from "./types";
+import type { Chart, Correction, Dm, DmChanges, DmKnown, DmShown, Entered, ExampleMix, FilePreview, Found, FromWeights, Kind, Mix, MixDetails, MixFileOpened, MixListed, Numbers, Points, Preview, Recheck, ReportFormat, ReportTyped, Run, Samples, SavedReport, Settings, SettingsChanges, SideBySide, Template, TemplateList, TemplateTry, Tests, Tried, Values } from "./types";
 
 /** Every request to the program running on this computer goes through here. */
 
 /** Raised when a request got no answer at all, as opposed to an answer saying no. */
 export const UNREACHABLE = "raatpack4:unreachable";
+/** Raised after a request that can have changed a mix. */
+export const CHANGED = "raatpack4:changed";
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   let answer: Response;
@@ -18,6 +20,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
   window.dispatchEvent(new CustomEvent(UNREACHABLE, { detail: false }));
   const data = await answer.json().catch(() => null);
   if (!answer.ok) throw new Error(typeof data?.detail === "string" ? data.detail : `The request failed (${answer.status}).`);
+  if (method !== "GET") window.dispatchEvent(new CustomEvent(CHANGED));
   return data as T;
 }
 
@@ -33,9 +36,17 @@ export const api = {
   person: () => call<{ name: string }>("GET", "/person"),
   savePerson: (name: string) => call<{ name: string }>("PUT", "/person", { name }),
   mixes: () => call<MixListed[]>("GET", "/mixes"),
+  examples: () => call<ExampleMix[]>("GET", "/examples"),
+  addExamples: () => call<ExampleMix[]>("POST", "/examples"),
+  search: (text: string) => call<Found>("GET", `/search?${new URLSearchParams({ text })}`),
   mix: (id: string) => call<Mix>("GET", `/mixes/${id}`),
   createMix: (details: Partial<MixDetails>) => call<Mix>("POST", "/mixes", details),
   changeMix: (id: string, details: Partial<MixDetails>) => call<Mix>("PATCH", `/mixes/${id}`, details),
+  /** A mix with its machine files as one file. It is saved in the folder with the reports. */
+  saveMixFile: (id: string) => call<{ name: string; folder: string }>("POST", `/mixes/${id}/file`),
+  /** Every saved result calculated again and compared. Nothing is saved. */
+  recheck: (id: string) => call<Recheck>("GET", `/mixes/${id}/recheck`),
+  openMixFile: (file: File, copy: boolean) => { const f = form([], { second_copy: String(copy) }); f.append("file", file, file.name); return call<MixFileOpened>("POST", "/mixes/open", f); },
   samples: (mix: string) => call<Samples>("GET", `/mixes/${mix}/samples`),
   previewPaste: (mix: string, text: string, leave_out: number[], tab: string) =>
     call<Preview>("POST", `/mixes/${mix}/samples/preview`, { text, leave_out, tab }),
@@ -55,13 +66,38 @@ export const api = {
   tryRun: (mix: string, run: string, values: Correction) => call<Tried>("POST", `/mixes/${mix}/tests/${run}/try`, values),
   removeRun: (mix: string, run: string) => call<Run[]>("POST", `/mixes/${mix}/tests/${run}/remove`),
   chart: (mix: string, run: string) => call<Chart>("GET", `/mixes/${mix}/tests/${run}/chart`),
+  /** Every result in groups that were tested in the same way, each with its average. A test without wheels has an empty name for its wheel. */
+  sideBySide: (mix: string) => call<SideBySide>("GET", `/mixes/${mix}/side-by-side`),
+  leaveOut: (mix: string, run: string, wheel: string, reason: string) => call<SideBySide>("POST", `/mixes/${mix}/side-by-side/leave-out`, { run, wheel, reason }),
+  putBack: (mix: string, run: string, wheel: string) => call<SideBySide>("POST", `/mixes/${mix}/side-by-side/put-back`, { run, wheel }),
   points: (mix: string, run: string) => call<Points>("GET", `/mixes/${mix}/tests/${run}/points`),
   originalFile: (mix: string, run: string) => `/api/mixes/${mix}/tests/${run}/file`,
+  /** Dynamic Modulus tests. The first thing saved for "new" starts one. */
+  dms: (mix: string) => call<Dm[]>("GET", `/mixes/${mix}/dynamic-modulus`),
+  dm: (mix: string, test: string) => call<DmShown>("GET", `/mixes/${mix}/dynamic-modulus/${test}`),
+  dmKnown: (mix: string, samples: string[], test?: string) => call<DmKnown>("GET", `/mixes/${mix}/dynamic-modulus/known?${new URLSearchParams([...samples.map(s => ["sample", s]), ...(test ? [["test", test]] : [])])}`),
+  changeDm: (mix: string, test: string, values: DmChanges) => call<DmShown>("PATCH", `/mixes/${mix}/dynamic-modulus/${test}`, values),
+  addDmFiles: (mix: string, test: string, files: File[]) => call<DmShown>("POST", `/mixes/${mix}/dynamic-modulus/${test}/files`, form(files, {})),
+  setHirsch: (mix: string, test: string, file: File, radPerS: boolean) => { const f = form([], { rad_per_s: String(radPerS) }); f.append("file", file, file.name); return call<DmShown>("POST", `/mixes/${mix}/dynamic-modulus/${test}/hirsch`, f); },
+  removeDm: (mix: string, test: string) => call<Dm[]>("POST", `/mixes/${mix}/dynamic-modulus/${test}/remove`),
+  dmFile: (mix: string, test: string, sha256: string) => `/api/mixes/${mix}/dynamic-modulus/${test}/files/${sha256}`,
+  /** Reports are saved as files in the program's folder, and can be opened with the computer's own programs. */
+  testReport: (mix: string, about: ReportTyped & { test: string; runs: string[]; format: ReportFormat; criteria: number | null }) => call<SavedReport>("POST", `/mixes/${mix}/reports/test`, about),
+  curveReport: (mix: string, about: ReportTyped & { test: string; curve: string; format: ReportFormat }) => call<SavedReport>("POST", `/mixes/${mix}/reports/dynamic-modulus`, about),
+  mixReport: (mix: string, about: ReportTyped & { format: ReportFormat }) => call<SavedReport>("POST", `/mixes/${mix}/reports/mix`, about),
+  report: (name: string) => `/api/reports/${encodeURIComponent(name)}`,
+  openReport: (name: string) => call<{ ok: boolean }>("POST", `/reports/${encodeURIComponent(name)}/open`),
+  openReports: () => call<{ ok: boolean }>("POST", "/reports-folder/open"),
   templates: () => call<TemplateList>("GET", "/templates"),
   saveTemplate: (template: Partial<Template>) => call<TemplateList>("POST", "/templates", template),
   tryTemplate: (template: Template, file: File) => { const f = form([], { template: JSON.stringify(template) }); f.append("file", file, file.name); return call<TemplateTry>("POST", "/templates/preview", f); },
   importTemplate: (file: File) => { const f = new FormData(); f.append("file", file, file.name); return call<TemplateList>("POST", "/templates/import", f); },
   removeTemplate: (id: string) => call<TemplateList>("POST", `/templates/${id}/remove`),
   templateFile: (id: string) => `/api/templates/${id}/file`,
+  settings: () => call<Settings>("GET", "/settings"),
+  changeSettings: (values: SettingsChanges) => call<Settings>("PATCH", "/settings", values),
+  setLogo: (file: File) => { const f = new FormData(); f.append("file", file, file.name); return call<Settings>("POST", "/settings/logo", f); },
+  removeLogo: () => call<Settings>("DELETE", "/settings/logo"),
+  logo: "/api/settings/logo",
   fromWeights: (weights: Partial<Numbers>) => call<FromWeights>("POST", "/weights", weights),
 };

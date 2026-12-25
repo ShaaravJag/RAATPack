@@ -94,41 +94,44 @@ Trusted calculations (1-15)
 - [x] 28. Look at the raw data behind a curve
 - *Checkpoint E: first tests working*
 - [x] 29. Add SCB with trimming and manual picks
-- [ ] 30. Add Cold SCB and DCT
-- [ ] 31. Add Hamburg and APA
+- [x] 30. Add Cold SCB and DCT
+- [x] 31. Add Hamburg and APA
 - *Checkpoint F: nine tests working*
-- [ ] 32. Save Dynamic Modulus work in the mix
-- [ ] 33. Dynamic Modulus: enter the inputs
-- [ ] 34. Dynamic Modulus: build the master curves
-- [ ] 35. Standard test conditions
-- [ ] 36. Settings
+- [x] 32. Save Dynamic Modulus work in the mix
+- [x] 33. Dynamic Modulus: enter the inputs
+- [x] 34. Dynamic Modulus: build the master curves
+- [x] 35. Standard test conditions
+- [x] 36. Settings
 - *Checkpoint G: all ten tests working*
 
 **Phase 4. Side by side**
 
-- [ ] 37. Compare samples in one table
-- [ ] 38. Leave a sample out
-- [ ] 39. Show all curves on one chart
+- [x] 37. Compare samples in one table
+- [x] 38. Leave a sample out
+- [x] 39. Show all curves on one chart
 - *Checkpoint H: the main screen*
-- [ ] 40. Notes and warnings
-- [ ] 41. Sample page and search
-- [ ] 42. Air void trend
+- [x] 40. Notes and warnings
+- [x] 41. Sample page and search
+- [x] 42. Air void trend
 
 **Phase 5. Reports and proof**
 
-- [ ] 43. Excel and CSV report for each test
-- [ ] 44. PDF report and chart images for each test
-- [ ] 45. One report for a whole mix
-- [ ] 46. Audit pages
+- [x] 43. Excel and CSV report for each test
+- [x] 44. PDF report and chart images for each test
+- [x] 45. One report for a whole mix
+- [x] 46. Audit pages
 - *Checkpoint I: reports*
-- [ ] 47. Save a mix as one file
-- [ ] 48. Recheck a saved mix
+- [x] 47. Save a mix as one file
+- [x] 48. Recheck a saved mix
+- [x] 48a. Two more warnings: headings against the template, and doubtful results on the first page of a mix report
+- [x] 48b. Correct a page that showed an older answer
 
 **Phase 6. The demo**
 
-- [ ] 49. Make example machine files
-- [ ] 50. Build the example mixes
-- [ ] 51. Package for Mac
+- [x] 49. Make example machine files
+- [x] 49a. Warn when an estimated rut is lower than what was measured
+- [x] 50. Build the example mixes
+- [x] 51. Package for Mac
 - [ ] 52. Package for Windows
 - [ ] 53. Full walk-through and quick guide
 - *Checkpoint J: ready to send*

@@ -57,7 +57,7 @@ def test_a_point_is_tried_then_saved_then_taken_back(ask):
 
 
 @pytest.mark.parametrize("change,says", [
-    ({"test": "hamburg"}, "Choose one of the tests"), ({"test": "nothing"}, "Choose one of the tests"), ({"template": "nothing"}, "Choose a file template"),
+    ({"test": "dynamic_modulus"}, "Choose one of the tests"), ({"test": "nothing"}, "Choose one of the tests"), ({"template": "nothing"}, "Choose a file template"),
     ({"template": "Default_-_Beam"}, "is not for IDEAL-CT files"), ({"entered": "nonsense"}, "Nothing was saved"), ({"entered": "[]"}, "at least one machine file")])
 def test_a_request_that_cannot_be_right_is_explained(ask, change, says):
     answer = ask.post(ask.at, data={"test": "ideal_ct", "template": MTS, "entered": "[{}]", **change}, files=upload(0))
@@ -67,4 +67,5 @@ def test_a_request_that_cannot_be_right_is_explained(ask, change, says):
 
 def test_the_tests_and_templates_are_listed(ask):
     found = ask.get("/api/tests").json()
-    assert [t["id"] for t in found["tests"]] == ["ideal_ct", "scb", "htidt", "bond", "beam"] and len(found["templates"]) == 23
+    assert [t["id"] for t in found["tests"]] == ["ideal_ct", "scb", "cold_scb", "dct", "htidt", "bond", "apa", "hamburg", "beam"] and len(found["templates"]) == 23
+    assert [t["id"] for t in found["tests"] if t["one_file"]] == ["apa", "hamburg", "beam"] and [t["criteria"] for t in found["tests"] if t["criteria"]] == ["CT Index criteria"]

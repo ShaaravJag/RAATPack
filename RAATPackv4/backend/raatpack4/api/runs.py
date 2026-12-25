@@ -7,7 +7,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, File, Form, Request, Response, UploadFile
 from pydantic import BaseModel, TypeAdapter, ValidationError
 
-from ..library import catalog, runs
+from ..library import catalog, conditions, dm, examples, runs
 from ..library.errors import LibraryError
 from .mixes import library, who
 
@@ -15,20 +15,25 @@ router = APIRouter()
 
 
 class Entered(BaseModel):
-    """What the engineer gave for one file."""
+    """What the engineer gave for one file. A wheel test has "samples", any other test has one "sample"."""
     sample: Optional[str] = None
+    samples: List[str] = []
     air_voids_pct: Optional[float] = None
     dimensions: Dict[str, Optional[float]] = {}
+    conditions: Dict[str, Optional[float]] = {}
 
 
 class Correction(BaseModel):
     """Only what is sent is changed."""
     sample: Optional[str] = None
+    samples: Optional[List[str]] = None
     air_voids_pct: Optional[float] = None
     dimensions: Optional[Dict[str, Optional[float]]] = None
+    conditions: Optional[Dict[str, Optional[float]]] = None
     template: Optional[str] = None
     picks: Optional[Dict[str, Optional[float]]] = None
     trim_x: Optional[float] = None
+    tail: Optional[bool] = None
 
 
 def _template(request: Request, test: str, template: str):
@@ -42,7 +47,7 @@ def _read(files: List[UploadFile]):
 @router.get("/tests")
 def tests(request: Request):
     templates = request.app.state.templates
-    return {"tests": catalog.tests(templates), "templates": [t.to_dict() for t in templates.list()]}
+    return {"tests": [{**t, "conditions": conditions.about(t["id"])} for t in catalog.tests(templates)], "templates": [t.to_dict() for t in templates.list()], "dynamic_modulus": dm.about()}
 
 
 @router.get("/mixes/{mix_id}/tests")
@@ -51,12 +56,13 @@ def list_runs(request: Request, mix_id: str):
 
 
 @router.post("/mixes/{mix_id}/tests/preview")
-def preview(request: Request, mix_id: str, files: List[UploadFile] = File(), test: str = Form(), template: str = Form()):
-    return runs.preview(library(request), mix_id, test, _template(request, test, template), _read(files))
+def preview(request: Request, mix_id: str, files: List[UploadFile] = File(), test: str = Form(), template: str = Form("")):
+    loaded = _read(files)
+    return [{**p, "example": examples.is_file(data)} for p, (_, data) in zip(runs.preview(library(request), mix_id, test, _template(request, test, template), loaded), loaded)]
 
 
 @router.post("/mixes/{mix_id}/tests")
-def load(request: Request, mix_id: str, files: List[UploadFile] = File(), test: str = Form(), template: str = Form(), entered: str = Form()):
+def load(request: Request, mix_id: str, files: List[UploadFile] = File(), test: str = Form(), template: str = Form(""), entered: str = Form()):
     try:
         rows = TypeAdapter(List[Entered]).validate_json(entered)
     except ValidationError:

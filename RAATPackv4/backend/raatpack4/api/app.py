@@ -15,7 +15,7 @@ from .. import __version__, config
 from ..engine.io.templates import TemplateLibrary
 from ..library.errors import LibraryError, NotFound
 from ..library.store import Library
-from . import mixes, runs, samples, templates
+from . import compare, dm, mixes, reports, runs, samples, search, settings, templates
 
 HERE = ["127.0.0.1", "localhost"]
 
@@ -43,16 +43,21 @@ def create_app(data_folder: Optional[Path] = None, screens: Path = config.SCREEN
 
     @app.get("/api/health")
     def health():
-        return {"ok": True, "version": __version__}
+        return {"ok": True, "app": "RAAT-Pack 4", "version": __version__}       # the launcher looks for this name
 
     @app.exception_handler(LibraryError)
     def explain(request: Request, error: LibraryError):
         return JSONResponse({"detail": str(error)}, status_code=404 if isinstance(error, NotFound) else 400)
 
     app.include_router(mixes.router, prefix="/api")
+    app.include_router(search.router, prefix="/api")
     app.include_router(samples.router, prefix="/api")
     app.include_router(runs.router, prefix="/api")
+    app.include_router(compare.router, prefix="/api")
+    app.include_router(dm.router, prefix="/api")
+    app.include_router(reports.router, prefix="/api")
     app.include_router(templates.router, prefix="/api")
+    app.include_router(settings.router, prefix="/api")
 
     if (screens / "index.html").exists():
         app.mount("/", StaticFiles(directory=screens, html=True), name="screens")

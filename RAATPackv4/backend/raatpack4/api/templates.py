@@ -8,7 +8,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, File, Form, Request, Response, UploadFile
 from pydantic import BaseModel
 
-from ..library import templates
+from ..library import examples, templates
 from ..library.errors import LibraryError
 
 router = APIRouter()
@@ -49,7 +49,8 @@ def preview(template: str = Form(), file: UploadFile = File()):
         values = Values(**json.loads(template)).model_dump()
     except (ValueError, TypeError):
         raise LibraryError("The template could not be read.") from None
-    return templates.try_on(values, file.filename or "", file.file.read())
+    data = file.file.read()
+    return {**templates.try_on(values, file.filename or "", data), "example": examples.is_file(data)}
 
 
 @router.post("/templates/import")

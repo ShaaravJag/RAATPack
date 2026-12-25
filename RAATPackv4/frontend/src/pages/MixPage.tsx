@@ -3,6 +3,8 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import EditSample from "../components/EditSample";
 import MixForm from "../components/MixForm";
 import PasteTable from "../components/PasteTable";
+import Recheck from "../components/Recheck";
+import SaveMixFile from "../components/SaveMixFile";
 import SampleLinks from "../components/SampleLinks";
 import SampleTable from "../components/SampleTable";
 import SheetTabs from "../components/SheetTabs";
@@ -19,6 +21,8 @@ export default function MixPage() {
   const samples = useLoad(() => api.samples(id), id);
   const [editing, setEditing] = useState(false);
   const [pasting, setPasting] = useState(false);
+  const [filing, setFiling] = useState(false);
+  const [checking, setChecking] = useState(false);
   const [correcting, setCorrecting] = useState<Sample | "new" | null>(null);
   const [pasted, setPasted] = useState<{ tab: string; samples: string[] } | null>(null);      // the latest paste, which can be undone
   const [asked, setAsked] = useSearchParams();                  // the open tab is in the address, so it survives a refresh
@@ -49,7 +53,12 @@ export default function MixPage() {
       <div className="pagehead">
         <div><Link className="small" to="/">All mixes</Link><h1>{mix.name}</h1>
           <p className="small">Created {day(mix.created_at)} by {mix.created_by}</p></div>
+        <div className="row"><button className="btn" aria-expanded={checking} onClick={() => setChecking(!checking)}>Recheck</button>
+          <button className="btn" aria-expanded={filing} onClick={() => setFiling(!filing)}>Save as one file</button>
+          <Link className="btn plain" to={`/mix/${id}/report`}>Reports</Link></div>
       </div>
+      {checking && <Recheck key={id} mixId={id} close={() => setChecking(false)} />}
+      {filing && <SaveMixFile mixId={id} close={() => setFiling(false)} />}
       <section className="panel" aria-labelledby="details">
         <div className="ph"><h2 id="details">Mix details</h2>
           {!editing && <button className="btn sm" onClick={() => setEditing(true)}>Edit details</button>}</div>
@@ -75,7 +84,7 @@ export default function MixPage() {
               <button className="btn sm" onClick={undoPaste}>Undo this paste</button></div>}
             <SampleLinks key={tab.tab} mixId={id} samples={here.samples} saved={async (_, linked) => {
               await samples.again(); say(`${count(linked, "sample")} linked`); document.getElementById("cut")?.focus(); }} />
-            {here.samples.length ? <SampleTable data={here} edit={setCorrecting} /> : (
+            {here.samples.length ? <SampleTable mixId={id} data={here} edit={setCorrecting} /> : (
               <div className="empty col center"><span>Nothing in {tab.name} yet. Copy the table from that sheet in Excel and paste it here.</span>
                 <div className="row"><button className="btn primary" onClick={() => setPasting(true)}>Paste samples</button>
                   <button className="btn" onClick={() => setCorrecting("new")}>Add a sample</button></div></div>)}

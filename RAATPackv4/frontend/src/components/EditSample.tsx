@@ -1,8 +1,9 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
-import { COLUMNS, fieldName } from "../lib/columns";
-import { count, shown, time, typedNumber } from "../lib/format";
+import { COLUMNS } from "../lib/columns";
+import { count, shown, typedNumber } from "../lib/format";
 import type { FromWeights, Kind, NumberField, Sample, Samples, Tab, Values } from "../lib/types";
+import Changes from "./Changes";
 
 const WEIGHED: NumberField[] = ["dry_g", "in_water_g", "surface_dry_g", "k", "gmm"];
 
@@ -118,8 +119,7 @@ export default function EditSample({ mixId, sample, samples, tab: opened, tabs, 
             <button className="btn" type="button" autoFocus disabled={busy} onClick={() => keep(() => api.removeSamples(mixId, [sample.id]), true)}>Yes, remove it</button></span>}
         </div>
         {!!sample?.edits.length && <div><h3>Changes so far</h3>
-          <ul className="changes small">{sample.edits.map((e, i) => (
-            <li key={i}><b>{fieldName(e.field)}</b>: {e.old || "blank"} → {e.new || "blank"} <span className="muted">{e.person}, {time(e.at)}</span></li>))}</ul></div>}
+          <Changes edits={sample.edits} /></div>}
       </form>
     </dialog>
   );
