@@ -91,6 +91,14 @@ if WINDOWS:
     USER.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.c_void_p]
     for one in (USER.IsWindowVisible, USER.IsWindowEnabled, USER.IsZoomed):
         one.argtypes = [wintypes.HWND]
+    GDI = ctypes.windll.gdi32
+    USER.GetDC.argtypes, USER.GetDC.restype = [wintypes.HWND], wintypes.HDC
+    USER.ReleaseDC.argtypes, USER.PrintWindow.argtypes = [wintypes.HWND, wintypes.HDC], [wintypes.HWND, wintypes.HDC, wintypes.UINT]
+    USER.GetWindowRect.argtypes = [wintypes.HWND, ctypes.c_void_p]
+    GDI.CreateCompatibleDC.argtypes, GDI.CreateCompatibleDC.restype = [wintypes.HDC], wintypes.HDC
+    GDI.CreateCompatibleBitmap.argtypes, GDI.CreateCompatibleBitmap.restype = [wintypes.HDC, ctypes.c_int, ctypes.c_int], wintypes.HBITMAP
+    GDI.SelectObject.argtypes, GDI.SelectObject.restype = [wintypes.HDC, wintypes.HGDIOBJ], wintypes.HGDIOBJ
+    GDI.GetDIBits.argtypes = [wintypes.HDC, wintypes.HBITMAP, wintypes.UINT, wintypes.UINT, ctypes.c_void_p, ctypes.c_void_p, wintypes.UINT]
 
 
 def words(handle: int) -> str:
@@ -141,6 +149,30 @@ def on_screen(process: int) -> None:
           [where, [free.left, free.top, free.right, free.bottom]])
 
 
+def pictures(title: str, path: Path) -> None:
+    """The whole screen, and beside it the window alone, for when something else covers it: Windows 11 on GitHub's computers first asks its owner
+    some questions, over everything."""
+    from PIL import Image, ImageGrab
+    try:
+        ImageGrab.grab().save(path)
+        window, at, head = windows(title)[0][0], wintypes.RECT(), (ctypes.c_uint32 * 10)()
+        USER.GetWindowRect(window, ctypes.byref(at))
+        wide, high = at.right - at.left, at.bottom - at.top
+        screen = USER.GetDC(None)
+        copy = GDI.CreateCompatibleDC(screen)
+        drawn = GDI.CreateCompatibleBitmap(screen, wide, high)
+        before = GDI.SelectObject(copy, drawn)
+        USER.PrintWindow(window, copy, 2)                # PW_RENDERFULLCONTENT
+        GDI.SelectObject(copy, before)
+        head[0], head[1], head[2], head[3] = 40, wide, -high & 0xFFFFFFFF, 1 | 32 << 16          # BITMAPINFOHEADER: from the top, 32 bits
+        dots = ctypes.create_string_buffer(wide * high * 4)
+        GDI.GetDIBits(copy, drawn, 0, high, dots, head, 0)
+        USER.ReleaseDC(None, screen)
+        Image.frombuffer("RGB", (wide, high), dots.raw, "raw", "BGRX", 0, 1).save(path.with_name(f"{path.stem}-alone.png"))
+    except (OSError, IndexError) as e:
+        print(f"        no picture could be taken: {e}")
+
+
 # ---- the program ----
 
 def window(program: Path, folder: Path, picture: Path) -> None:
@@ -151,13 +183,9 @@ def window(program: Path, folder: Path, picture: Path) -> None:
     seconds = time.monotonic() - since
     check(f"its window opens and shows the screens: {seconds:.1f} s", seen and "opens in the browser" not in written(folder), written(folder))
     if seen and WINDOWS:                                 # a Mac asks its owner before it lets a program take a picture
-        from PIL import ImageGrab
         time.sleep(3)
         on_screen(running.pid)
-        try:
-            ImageGrab.grab().save(picture)
-        except OSError as e:
-            print(f"        no picture could be taken: {e}")
+        pictures(NAME, picture)
         # Like the X of the window.
         subprocess.run(["taskkill", "/PID", str(running.pid)], check=False, capture_output=True)
         try:

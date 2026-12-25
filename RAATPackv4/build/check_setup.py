@@ -22,7 +22,6 @@ from ctypes import wintypes
 from pathlib import Path
 
 import httpx
-from PIL import ImageGrab
 
 import check_app
 from check_app import NAME, check
@@ -120,21 +119,21 @@ if __name__ == "__main__":
         sys.exit(f"STOPPED: {NAME} was already used on this computer. This check would remove it.")
     options.pictures.mkdir(parents=True, exist_ok=True)
 
-    def picture(name: str) -> None:
-        ImageGrab.grab().save(options.pictures / f"{name}.png")
+    def picture(title: str, name: str) -> None:
+        check_app.pictures(title, options.pictures / f"{name}.png")
 
     print("The installer, with its buttons")
     subprocess.Popen([str(options.setup.resolve())])
     check("it opens, and Install is the first thing it asks", shows(SETUP, "Install", 60))
     check("it needs no administrator password", b'level="asInvoker"' in options.setup.read_bytes())
     time.sleep(2)
-    picture("1-install")
+    picture(SETUP, "1-install")
     since = time.monotonic()
     click(SETUP, "Install", 20)
     done = shows(SETUP, "Finish", 300)
     check(f"it installs: {time.monotonic() - since:.0f} s", done and PROGRAM.exists())
     time.sleep(1)
-    picture("2-finish")
+    picture(SETUP, "2-finish")
     check("Finish can be clicked", click(SETUP, "Finish", 20))
     says = installed()
     check(f"Windows lists it: {says.get('DisplayName')} {says.get('DisplayVersion')}, {says.get('Publisher')}", says.get("DisplayVersion") == check_app.__version__, says)
@@ -148,7 +147,7 @@ if __name__ == "__main__":
     check("it opens by itself", answers(120).get("app") == NAME, check_app.written(DATA))
     check("its window is there", shows(NAME, "", 60))
     time.sleep(4)
-    picture("3-first-screen")
+    picture(NAME, "3-first-screen")
     check_app.on_screen(running().get("pid", 0))
 
     print("Installing once more, over the open program")

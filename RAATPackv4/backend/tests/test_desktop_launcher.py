@@ -338,7 +338,7 @@ SCREENS = {"1366 x 768": (1366, 720), "1920 x 1080 at 125%": (1536, 816), "1920 
 @pytest.mark.parametrize("windows", [True, False], ids=["Windows", "Mac"])
 @pytest.mark.parametrize("room", SCREENS.values(), ids=SCREENS)
 def test_the_window_never_reaches_beyond_the_screen(room, windows):
-    size = desktop._size(room, windows)
+    size = desktop._place((0, 0, *room), windows)
     assert all(least <= opens <= free for least, opens, free in zip(size["min_size"], (size["width"], size["height"]), room))
     enough = room[0] >= 1440 and room[1] >= 920
     assert ((size["width"], size["height"]) == (1440, 920)) is enough
@@ -348,7 +348,19 @@ def test_the_window_never_reaches_beyond_the_screen(room, windows):
 def test_a_screen_that_is_not_known_does_not_stop_the_window(monkeypatch, window):
     monkeypatch.setattr(desktop, "_room", lambda: None)
     desktop.main([])
-    assert (window.options["width"], window.options["height"], window.options["maximized"]) == (1440, 920, False) and len(window.pages) == 1
+    assert (window.options["width"], window.options["height"]) == (1440, 920) and len(window.pages) == 1
+    assert not {"x", "y", "maximized"} & window.options.keys()
+
+
+@pytest.mark.parametrize("room", [(0, 0, 1920, 1032), (0, 0, 1366, 720), (62, 0, 1858, 1080), (0, 48, 1536, 816), (0, 0, 1440, 920)],
+                         ids=["a taskbar below", "a small screen", "a taskbar at the left", "a taskbar above", "just enough"])
+def test_the_window_is_in_the_middle_of_what_is_free(room):
+    """Windows once put it 130 from the top of a screen of 1920 x 1080, and then its last lines were behind the taskbar."""
+    left, top, most, highest = room
+    at = desktop._place(room, True)
+    before, after = (at["x"] - left, at["y"] - top), (left + most - at["x"] - at["width"], top + highest - at["y"] - at["height"])
+    assert all(0 <= b <= a <= b + 1 for b, a in zip(before, after))
+    assert not {"x", "y"} & desktop._place(room, False).keys(), "a Mac finds the middle by itself"
 
 
 def test_a_window_that_cannot_ask_for_the_screen_still_opens(monkeypatch):
@@ -359,8 +371,8 @@ def test_a_window_that_cannot_ask_for_the_screen_still_opens(monkeypatch):
 
 @pytest.mark.skipif(not sys.platform.startswith("win"), reason="asks Windows")
 def test_windows_says_how_much_room_there_is():
-    wide, high = desktop._room()
-    assert 640 <= wide <= 16000 and 400 <= high <= 16000
+    left, top, wide, high = desktop._room()
+    assert 0 <= left < 1000 and 0 <= top < 1000 and 640 <= wide <= 16000 and 400 <= high <= 16000
 
 
 def test_mixes_of_a_newer_version_are_left_alone_and_the_window_says_why(window, folder):

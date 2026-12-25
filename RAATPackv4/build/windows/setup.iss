@@ -25,9 +25,10 @@ ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
 
 ; Two clicks: Install, and Finish.
-DisableWelcomePage=yes
+DisableWelcomePage=no
 DisableDirPage=yes
 DisableProgramGroupPage=yes
+DisableReadyPage=yes
 CloseApplications=yes
 RestartApplications=no
 
@@ -45,9 +46,10 @@ Compression=lzma2/max
 SolidCompression=yes
 
 [Messages]
-ReadyLabel1=RAAT-Pack 4 is ready to install.
-ReadyLabel2b=Click Install to continue. It takes about a minute, and it needs no Python, MATLAB, Excel or internet.
-FinishedLabel=RAAT-Pack 4 is installed. You can open it from the desktop or from the Start menu.
+WelcomeLabel1=Install RAAT-Pack 4
+WelcomeLabel2=This is version {#Version}. It takes about a minute, and it needs no Python, MATLAB, Excel or internet.%n%nIf you already have RAAT-Pack 4, this replaces the program. Your mixes and reports are kept.%n%nClick Install to continue.
+FinishedHeadingLabel=RAAT-Pack 4 is installed
+FinishedLabel=You can open it from the desktop or from the Start menu.
 ConfirmUninstall=Do you want to remove %1 from this computer?%n%nYour mixes and reports are kept.
 
 [InstallDelete]
@@ -63,3 +65,11 @@ Name: "{autodesktop}\RAAT-Pack 4"; Filename: "{app}\RAATPack4.exe"
 
 [Run]
 Filename: "{app}\RAATPack4.exe"; Description: "Open RAAT-Pack 4 now"; Flags: nowait postinstall skipifsilent
+
+[Code]
+{ The first page is the last one before it installs, so its button says Install and not Next. }
+procedure CurPageChanged(CurPageID: Integer);
+begin
+  if CurPageID = wpWelcome then
+    WizardForm.NextButton.Caption := SetupMessage(msgButtonInstall);
+end;
