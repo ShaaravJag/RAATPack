@@ -6,6 +6,7 @@ import sqlite3
 import pytest
 
 from raatpack.config import samples as v3_samples
+from raatpack4 import __version__
 from raatpack4.engine import run as engine
 from raatpack4.library import catalog, files, runs, samples
 from raatpack4.library.errors import LibraryError, NotFound
@@ -134,7 +135,7 @@ def test_everything_needed_to_repeat_a_result_is_kept(mix, demo, templates):
     assert (saved["file_name"], saved["file_sha256"]) == (loaded[0][0], files.fingerprint(loaded[0][1]))
     assert saved["inputs"] == {"samples": [{"id": sample, "label": "115 · 1", "tab": "115", "kind": "compacted"}], "air_voids": {"pct": 7.3, "from": "compacted"},
                                "dimensions": dimensions, "conditions": {}, "template": template.to_dict(), "picks": {}, "trim_x": None}
-    assert saved["person"] == "A" and saved["at"].endswith("+00:00") and saved["program"] == "4.0.0.dev0"
+    assert saved["person"] == "A" and saved["at"].endswith("+00:00") and saved["program"] == __version__
     assert saved["calculations"].startswith("F-4 ") and "NumPy 2.5.4, SciPy 1.18.1" in saved["made_with"]
     assert runs.original(*mix, saved["id"]) == loaded[0]
     # From the record alone, on its own, the same numbers come out.

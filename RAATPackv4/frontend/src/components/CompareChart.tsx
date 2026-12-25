@@ -2,7 +2,7 @@ import { curveOf, keyOf, nameOf } from "../lib/compare";
 import { loadRange, tailRange } from "../lib/tests";
 import type { Compared, Group, Run, Series, Test } from "../lib/types";
 import type { Drawings } from "../lib/useDrawings";
-import Chart, { comparedLine } from "./Chart";
+import Chart, { comparedLine, Drawing } from "./Chart";
 
 const DRAWN: Record<string, string> = { solid: "", dash: "7 4", dot: "2 3", dashdot: "8 3 2 3" };
 
@@ -19,6 +19,7 @@ export default function CompareChart({ test, groups, runs, drawn, places, chosen
   const named = (row: Compared) => nameOf(row, runs.find(r => r.id === row.run)!);
   const every = groups.flatMap(g => g.rows).flatMap(row => { const curve = curveOf(row, drawn[row.run]?.drawing); return curve ? [{ key: keyOf(row), row, curve }] : []; });
   const any = runs.map(r => drawn[r.id]?.drawing).find(Boolean);
+  if (!any && runs.some(r => !drawn[r.id])) return <Drawing height={380} />;
   if (!any || !every.length) return null;
   const series: Series[] = every.map(({ key, row, curve }) => {
     const { color, dash } = comparedLine(places.get(key)!), back = chosen && chosen !== key;

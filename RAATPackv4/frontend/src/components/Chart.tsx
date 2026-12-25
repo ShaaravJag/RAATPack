@@ -32,6 +32,9 @@ const sigOf = (list: Series[] | undefined) =>
   (list || []).map(s => [s.name, s.style, s.color, s.dash, s.width, s.front, dataOf(s)].join(",")).join("|");
 const dataOf = (s: Series) => [s.x?.length, s.x?.[0], s.x?.[(s.x?.length || 1) - 1], s.y?.[0], s.y?.[(s.y?.length || 1) - 1]].join(",");
 
+/** In the place of a chart that is still being drawn. */
+export const Drawing = ({ height }: { height: number }) => <div className="drawing" style={{ height }} role="status"><span className="spin" /> Drawing the curves…</div>;
+
 export default function Chart(p: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const example = !!useExample() || !!p.example;

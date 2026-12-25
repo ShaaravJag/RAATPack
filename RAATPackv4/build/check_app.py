@@ -11,6 +11,7 @@ touched, and it is not told about any Python on this computer.
 from __future__ import annotations
 
 import argparse
+import ctypes
 import hashlib
 import json
 import os
@@ -31,6 +32,7 @@ from raatpack4.library import examples, mixfile  # noqa: E402
 from raatpack4.library.store import Library  # noqa: E402
 
 WINDOWS = sys.platform.startswith("win")
+NAME = "RAAT-Pack 4"
 BEGINNINGS = {"xlsx": b"PK", "pdf": b"%PDF", "png": b"\x89PNG", "csv": b"\xef\xbb\xbf"}
 FAILED = []
 
@@ -75,6 +77,72 @@ def started(program: Path, folder: Path):
     raise SystemExit("The packaged program did not start.\n" + written(folder))
 
 
+# ---- what is on the screen, on Windows ----
+
+if WINDOWS:
+    from ctypes import wintypes
+    USER = ctypes.windll.user32
+    USER.SetProcessDPIAware()                            # or it hears sizes that were already divided
+    EACH = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    USER.EnumWindows.argtypes = [EACH, wintypes.LPARAM]
+    USER.EnumChildWindows.argtypes = [wintypes.HWND, EACH, wintypes.LPARAM]
+    USER.SendMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, ctypes.c_void_p]
+    USER.PostMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+    USER.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.c_void_p]
+    for one in (USER.IsWindowVisible, USER.IsWindowEnabled, USER.IsZoomed):
+        one.argtypes = [wintypes.HWND]
+
+
+def words(handle: int) -> str:
+    text = ctypes.create_unicode_buffer(512)
+    USER.SendMessageW(handle, 0x0D, 512, text)           # WM_GETTEXT, which also reads the buttons of another program
+    return text.value
+
+
+def windows(title: str) -> list:
+    """The windows with this title that can be seen: each one, and the number of its program."""
+    found = []
+
+    def each(handle, _):
+        owner, says = wintypes.DWORD(), ctypes.create_unicode_buffer(512)
+        USER.GetWindowTextW(wintypes.HWND(handle), says, 512)              # does not wait for a program that is busy
+        if says.value == title and USER.IsWindowVisible(handle):
+            USER.GetWindowThreadProcessId(handle, ctypes.byref(owner))
+            found.append((handle, owner.value))
+        return True
+    USER.EnumWindows(EACH(each), 0)
+    return found
+
+
+def buttons(window: int) -> dict:
+    """What can be read in a window: the words, and where they are."""
+    found = {}
+
+    def each(handle, _):
+        if USER.IsWindowVisible(handle):
+            found[words(handle).replace("&", "")] = handle
+        return True
+    USER.EnumChildWindows(window, EACH(each), 0)
+    return found
+
+
+def on_screen(process: int) -> None:
+    """All of the window has to be on the screen and above the taskbar, or its title bar or its X cannot be reached."""
+    window = next((handle for handle, owner in windows(NAME) if owner == process), None)
+    free, at = wintypes.RECT(), wintypes.RECT()
+    USER.SystemParametersInfoW(0x30, 0, ctypes.byref(free), 0)             # SPI_GETWORKAREA
+    if window is not None:
+        ctypes.windll.dwmapi.DwmGetWindowAttribute(wintypes.HWND(window), 9, ctypes.byref(at), ctypes.sizeof(at))      # DWMWA_EXTENDED_FRAME_BOUNDS
+    fills = window is not None and bool(USER.IsZoomed(window))
+    edge = 8 if fills else 0                             # Windows puts the borders of a window that fills the screen just outside it
+    where = [at.left, at.top, at.right, at.bottom]
+    check(f"all of its window is on the screen of {USER.GetSystemMetrics(0)} x {USER.GetSystemMetrics(1)}: {at.right - at.left} x {at.bottom - at.top}{', filling it' if fills else ''}",
+          window is not None and at.right > at.left and at.left >= free.left - edge and at.top >= free.top - edge and at.right <= free.right + edge and at.bottom <= free.bottom + edge,
+          [where, [free.left, free.top, free.right, free.bottom]])
+
+
+# ---- the program ----
+
 def window(program: Path, folder: Path, picture: Path) -> None:
     """Opens it as a person does. Its log then has to show that the screens are running inside the window and asked the program for something."""
     running, since = launch(program, folder, "--debug"), time.monotonic()
@@ -85,6 +153,7 @@ def window(program: Path, folder: Path, picture: Path) -> None:
     if seen and WINDOWS:                                 # a Mac asks its owner before it lets a program take a picture
         from PIL import ImageGrab
         time.sleep(3)
+        on_screen(running.pid)
         try:
             ImageGrab.grab().save(picture)
         except OSError as e:

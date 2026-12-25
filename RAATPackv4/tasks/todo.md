@@ -1165,11 +1165,11 @@ The same program for the lab's Windows computers.
 **Done when**
 
 - [ ] It opens on Windows 10 or 11 without Python installed
-- [ ] GitHub builds it, so no Windows computer is needed to make it
+- [x] GitHub builds it, so no Windows computer is needed to make it
 
 **Check by**
 
-- [ ] All tests pass on Windows
+- [x] All tests pass on Windows (1,957, and one that is only for the Mac)
 - [ ] Open it on a lab computer
 
 **Needs:** Task 51  
@@ -1177,11 +1177,15 @@ The same program for the lab's Windows computers.
 **Size:** M  
 **Covers:** M-7
 
-**Written, but not yet run on Windows.** It has to be on GitHub first, because only a Windows computer can make a Windows program. On this Mac, the same recipe laid out as for Windows calculated all 2,919 saved numbers of the example mixes the same as the project.
+**First built by GitHub on 2026-12-25,** as a zip file. On a second Windows computer it calculated all 2,919 saved numbers of the example mixes the same as the project, made 40 reports, used no other Python, opened its window and closed tidily. All 100 browser tests passed in it. It was to be one file that is easy to share, so the zip was replaced by an installer.
 
 - **One recipe for Windows and the Mac** (`raatpack4.spec`), so a part cannot be forgotten on one of them.
-- **`release-v4.yml` runs with every change to the pull request.** It makes the program, compares its results, runs the browser tests in it, and then opens it on a second Windows computer from an unzipped download. The zip file is under Artifacts of the run. It only publishes a release with a tag `raatpack4-v...` or when asked by hand, and only after all tests passed on Windows, Mac and Linux.
-- **Windows marks downloaded files, and .NET then refuses to load them,** so there would be no window. `RAATPack4.exe.config` beside the program allows it. The check on GitHub marks the files the same way.
+- **`RAATPack4-Setup.exe` is the one file to share** (`build/windows/setup.iss`, made with Inno Setup). Two clicks, no administrator password. It first removes the parts of an older version, so none of its calculation files can stay beside the new ones. The mixes are in another folder and are never touched.
+- **`release-v4.yml` runs with every change to the pull request.** It makes the program, compares its results and runs the browser tests in it. Then `check_setup.py` uses the installer as a person does, on Windows Server 2022, Windows Server 2025 and Windows 11: install, open, compare, install again over the open program, remove. It keeps pictures of the screen. It only publishes a release with a tag `raatpack4-v...` or when asked by hand, and only after all tests passed on Windows, Mac and Linux.
+- **The window fits the screen.** It asked for 1440 x 920 on every screen, which is more than most laptops have.
+- **This version is called 4.0.0b1,** beta 1, because it is the first one that others try. Settings shows it, and every result records it.
+- **The first screens were tidied for people who see it for the first time:** a welcome, the example mixes where an empty list was, white boxes to type in, and a chart that is still being drawn says so. The button for past messages covered numbers in the tables, so it moved to the side bar.
+- **Windows marks downloaded files, and .NET then refuses to load them,** so there would be no window. The installer leaves no such marks. `RAATPack4.exe.config` beside the program also allows it, for when someone passes on the folder itself.
 - **Without Edge WebView2 it opens in the browser.** The window library would use Internet Explorer, where the screens stay empty.
 
 ### Task 53: Full walk-through and quick guide

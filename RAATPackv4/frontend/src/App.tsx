@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { NavLink, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import ErrorBoundary from "./components/ErrorBoundary";
 import ExampleBanner from "./components/ExampleBanner";
-import { ToastProvider } from "./components/Toast";
+import { PastMessages, ToastProvider } from "./components/Toast";
 import YourName from "./components/YourName";
 import { api, UNREACHABLE } from "./lib/api";
 import { applyTheme } from "./lib/theme";
@@ -39,13 +39,14 @@ export default function App() {
     <ToastProvider>
       <div className="shell">
         <aside className="side">
-          <div className="brand"><div className="mark">RA</div><div><b>RAAT-Pack</b><span>Version 4 · Rutgers Asphalt Pavement Lab</span></div></div>
+          <div className="brand"><div className="mark">RA</div><div><b>RAAT-Pack 4</b><span>Rutgers Asphalt Pavement Lab</span></div></div>
           <nav className="nav"><NavLink to="/" className={({ isActive }) => isActive || place.pathname.startsWith("/mix/") ? "active" : ""}>Mixes</NavLink>
             <NavLink to="/templates" className={({ isActive }) => isActive ? "active" : ""}>File templates</NavLink>
             <NavLink to="/settings" className={({ isActive }) => isActive ? "active" : ""}>Settings</NavLink></nav>
           <div className="sidefoot">
-            {unreachable ? "Not connected" : name === null ? "Connecting…" : name && (
-              <>Saving as <b>{name}</b> <button className="link" onClick={() => setRenaming(true)}>Change</button></>)}
+            <PastMessages />
+            <div>{unreachable ? "Not connected" : name === null ? "Connecting…" : name && (
+              <>Saving as <b>{name}</b> <button className="link" onClick={() => setRenaming(true)}>Change</button></>)}</div>
           </div>
         </aside>
         <ExampleBanner><main className="main">

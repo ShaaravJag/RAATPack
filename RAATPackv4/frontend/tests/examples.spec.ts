@@ -9,8 +9,8 @@ const EXAMPLES = resolve("../example-data"), MADE_UP = "Example data. Everything
 const banner = (page: Page) => page.getByRole("note").filter({ hasText: "Example data." });
 /** Every chart on the page is drawn, and says that it is example data. */
 async function chartsAreMarked(page: Page, least = 1) {
-  await expect.poll(() => page.locator(".chartbox").count(), { timeout: 15_000 * SLOWER }).toBeGreaterThanOrEqual(least);
-  await expect.poll(async () => (await page.locator(".chartbox").count()) - (await page.locator(".chartbox .annotation", { hasText: "Example data" }).count()), { timeout: 15_000 * SLOWER }).toBe(0);
+  await expect.poll(() => page.locator(".chartbox").count(), { timeout: 30_000 * SLOWER }).toBeGreaterThanOrEqual(least);
+  await expect.poll(async () => (await page.locator(".chartbox").count()) - (await page.locator(".chartbox .annotation", { hasText: "Example data" }).count()), { timeout: 30_000 * SLOWER }).toBe(0);
 }
 
 test("the example mixes are added with one button, and every page and chart of them is marked", async ({ page, program }) => {

@@ -1,8 +1,8 @@
-# Makes dist\RAATPack4\RAATPack4.exe, a program that opens with a double click and needs no Python, and a zip file of it to pass on.
+# Makes dist\RAATPack4-Setup.exe, the one file to pass on. It installs a program that opens with a double click and needs no Python.
 #
 #   powershell -ExecutionPolicy Bypass -File build\build_windows.ps1
 #
-# It needs Python 3.12 (64-bit) and Node. GitHub runs it too, so nobody needs a Windows computer: .github/workflows/release-v4.yml
+# It needs Python 3.12 (64-bit), Node and Inno Setup 6. GitHub runs it too, so nobody needs a Windows computer: .github/workflows/release-v4.yml
 # Set PYTHON to use a certain Python 3.12.
 $ErrorActionPreference = "Stop"
 $env:PYTHONIOENCODING = "utf-8"          # the checks print characters that a Windows console does not know by itself
@@ -17,7 +17,9 @@ $Fits = "import sys, sysconfig; sys.exit(sys.version_info[:2] != (3, 12) or sysc
 # PowerShell goes on after a program that failed, so each one is followed by this.
 function Stop-IfFailed($What) { if ($LASTEXITCODE -ne 0) { throw "STOPPED: $What" } }
 
-Write-Host "`n1. Finding Python"
+Write-Host "`n1. Finding Python and Inno Setup"
+$Inno = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $Inno) { throw "STOPPED: This needs Inno Setup 6 from jrsoftware.org, which makes the installer." }
 $Found = if ($env:PYTHON) { $env:PYTHON } else { "python" }
 & $Found -c $Fits
 Stop-IfFailed "This needs the 64-bit Python 3.12 from python.org. If it is not the first one that is found, set PYTHON to it."
@@ -54,11 +56,13 @@ Write-Host "`n6. Checking the program"
 & $Py -B -W ignore (Join-Path $Here "check_app.py") (Join-Path $Program "RAATPack4.exe")
 Stop-IfFailed "The program does not do what it should."
 
-Write-Host "`n7. Packing it"
+Write-Host "`n7. Making the installer"
 $Version = & $Py -B -c "import sys; sys.path.insert(0, sys.argv[1]); import raatpack4; print(raatpack4.__version__)" $Backend
 Stop-IfFailed "The version is not known."
-$Zip = Join-Path $Here "dist\RAATPack4-$Version-windows.zip"
-if (Test-Path $Zip) { Remove-Item $Zip }
-Compress-Archive -Path $Program -DestinationPath $Zip
-Write-Host ("`nDone: {0} ({1:N0} MB)" -f $Zip, ((Get-Item $Zip).Length / 1MB))
-Write-Host "It is not signed by a registered publisher. The first start on a computer may need More info > Run anyway."
+$Number = [regex]::Match($Version, "^\d+\.\d+\.\d+").Value          # 4.0.0 for the beta 4.0.0b1
+$Setup = Join-Path $Here "dist\RAATPack4-Setup.exe"
+if (Test-Path $Setup) { Remove-Item $Setup }
+& $Inno /Q "/DVersion=$Version" "/DNumber=$Number" (Join-Path $Here "windows\setup.iss")
+Stop-IfFailed "The installer could not be made."
+Write-Host ("`nDone: {0} ({1:N0} MB), version {2}" -f $Setup, ((Get-Item $Setup).Length / 1MB), $Version)
+Write-Host "It is not signed by a registered publisher. Windows may ask for More info > Run anyway."

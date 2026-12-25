@@ -35,7 +35,7 @@ import time
 import traceback
 import webbrowser
 from pathlib import Path
-from typing import List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import uvicorn
 
@@ -45,6 +45,7 @@ from raatpack4.library.errors import LibraryError
 NAME = "RAAT-Pack 4"
 LOG = logging.getLogger("raatpack4.desktop")
 _STOP = threading.Event()
+USUAL, SMALLEST = (1440, 920), (1000, 600)              # the window, wide and high
 
 
 # ---- the log, and failures ----
@@ -307,6 +308,37 @@ def _only_internet_explorer() -> bool:
     return sys.platform.startswith("win") and importlib.import_module("webview.platforms.winforms").renderer != "edgechromium"
 
 
+def _room() -> Optional[Tuple[int, int]]:
+    """How wide and high a window can be on the main screen, without the taskbar or the Dock. Measured as the window is, so before any enlarging
+    that is set for the screen: on a laptop with 1920 x 1080 at 125%, a window of 1536 x 816 fills it. Nothing if the computer does not say."""
+    try:
+        if sys.platform.startswith("win"):
+            import ctypes
+            free, user = (ctypes.c_long * 4)(), ctypes.windll.user32
+            user.SetProcessDPIAware()                    # the window library does it too, but later. Before it, Windows does not say the real size
+            if not user.SystemParametersInfoW(0x30, 0, free, 0):          # SPI_GETWORKAREA
+                return None
+            enlarged = user.GetDpiForSystem() / 96
+            return int((free[2] - free[0]) / enlarged), int((free[3] - free[1]) / enlarged)
+        if sys.platform == "darwin":
+            from AppKit import NSScreen
+            free = NSScreen.mainScreen().visibleFrame().size
+            return int(free.width), int(free.height) - 28             # there the title bar comes on top
+    except Exception:
+        LOG.warning("the size of the screen is not known\n%s", traceback.format_exc())
+    return None
+
+
+def _size(room: Optional[Tuple[int, int]], windows: bool) -> Dict[str, Any]:
+    """The window as it opens. It never reaches beyond the screen. On Windows it fills a screen that is too small for the usual size, as other
+    programs do on a laptop, and the size here is what it gets when someone makes it smaller."""
+    wide, high = USUAL
+    fills = room is not None and (room[0] < wide or room[1] < high)
+    if room is not None and fills:
+        wide, high = (int(room[0] * .9), int(room[1] * .9)) if windows else (min(wide, room[0]), min(high, room[1]))
+    return {"width": wide, "height": high, "min_size": (min(SMALLEST[0], wide), min(SMALLEST[1], high)), "maximized": fills and windows}
+
+
 def _open_native_window(program: Program, log: Optional[Path]) -> bool:
     """Shows the window until it is closed. False if this computer cannot make one."""
     try:
@@ -330,7 +362,7 @@ def _open_native_window(program: Program, log: Optional[Path]) -> bool:
 
     try:
         webview.settings["ALLOW_DOWNLOADS"] = True
-        window = webview.create_window(NAME, html=SPLASH, width=1440, height=920, min_size=(1100, 700), text_select=True)
+        window = webview.create_window(NAME, html=SPLASH, text_select=True, **_size(_room(), sys.platform.startswith("win")))
         window.events.closing += closing
         webview.start(ready, window)
         return True

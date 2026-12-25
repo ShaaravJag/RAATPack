@@ -330,6 +330,39 @@ def test_numbers_can_be_copied_and_reports_saved_from_the_window(window):
     assert sys.modules["webview"].settings["ALLOW_DOWNLOADS"] is True
 
 
+# What is left of a screen above a taskbar of 48, after the enlarging that Windows is set to.
+SCREENS = {"1366 x 768": (1366, 720), "1920 x 1080 at 125%": (1536, 816), "1920 x 1080 at 150%": (1280, 672), "1024 x 768": (1024, 720), "2880 x 1800 at 200%": (1440, 852),
+           "1920 x 1080": (1920, 1032), "just enough": (1440, 920)}
+
+
+@pytest.mark.parametrize("windows", [True, False], ids=["Windows", "Mac"])
+@pytest.mark.parametrize("room", SCREENS.values(), ids=SCREENS)
+def test_the_window_never_reaches_beyond_the_screen(room, windows):
+    size = desktop._size(room, windows)
+    assert all(least <= opens <= free for least, opens, free in zip(size["min_size"], (size["width"], size["height"]), room))
+    enough = room[0] >= 1440 and room[1] >= 920
+    assert ((size["width"], size["height"]) == (1440, 920)) is enough
+    assert size["maximized"] is (windows and not enough)               # a Mac has no such thing, there it is only made smaller
+
+
+def test_a_screen_that_is_not_known_does_not_stop_the_window(monkeypatch, window):
+    monkeypatch.setattr(desktop, "_room", lambda: None)
+    desktop.main([])
+    assert (window.options["width"], window.options["height"], window.options["maximized"]) == (1440, 920, False) and len(window.pages) == 1
+
+
+def test_a_window_that_cannot_ask_for_the_screen_still_opens(monkeypatch):
+    monkeypatch.setitem(sys.modules, "AppKit", None)
+    monkeypatch.setattr(sys, "platform", "darwin")
+    assert desktop._room() is None
+
+
+@pytest.mark.skipif(not sys.platform.startswith("win"), reason="asks Windows")
+def test_windows_says_how_much_room_there_is():
+    wide, high = desktop._room()
+    assert 640 <= wide <= 16000 and 400 <= high <= 16000
+
+
 def test_mixes_of_a_newer_version_are_left_alone_and_the_window_says_why(window, folder):
     library = Library(folder)
     with library.save() as db:

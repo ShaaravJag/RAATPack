@@ -1,7 +1,7 @@
 name: windows-v4
 
-# Makes the Windows program of version 4 and tries it, because nobody here has a Windows computer to make it on.
-# The finished zip file is at the bottom of the page of each run, under Artifacts, for 30 days.
+# Makes the Windows installer of version 4 and tries it, because nobody here has a Windows computer to make it on.
+# The finished RAATPack4-Setup.exe is at the bottom of the page of each run, under Artifacts, for 30 days.
 #
 # It only becomes a GitHub Release, which anyone can download, with a tag such as raatpack4-v4.0.0, or when someone starts it by hand and
 # ticks "publish". Tags that start with v belong to version 3 (release.yml).
@@ -27,7 +27,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 45
     outputs:
-      zip: ${{ steps.zip.outputs.name }}
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v7
 
@@ -58,23 +58,30 @@ jobs:
           RAATPACK4_APP: ../build/dist/RAATPack4/RAATPack4.exe
         run: npx playwright test
 
-      - name: Find the zip file
-        id: zip
+      - name: Say its version
+        id: version
+        working-directory: RAATPackv4/backend
         shell: pwsh
-        run: '"name=$((Get-Item RAATPackv4/build/dist/RAATPack4-*-windows.zip).Name)" >> $env:GITHUB_OUTPUT'
+        run: '"version=$(python -c "import raatpack4; print(raatpack4.__version__)")" >> $env:GITHUB_OUTPUT'
 
       - uses: actions/upload-artifact@v7
         with:
-          path: RAATPackv4/build/dist/${{ steps.zip.outputs.name }}
+          path: RAATPackv4/build/dist/RAATPack4-Setup.exe
           archive: false
           if-no-files-found: error
           retention-days: 30
 
   open:
-    name: Open it on another computer
+    name: Install and open it (${{ matrix.windows }})
     needs: build
-    runs-on: windows-2022             # an older Windows than the one it was made on
-    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # An older and a newer Windows for servers, and Windows 11 as it is on laptops. GitHub only has that with an Arm processor, which
+        # runs the program in a slower way than other computers do.
+        windows: [windows-2022, windows-2025, windows-11-arm]
+    runs-on: ${{ matrix.windows }}
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
 
@@ -82,35 +89,37 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+          architecture: x64
           cache: pip
           cache-dependency-path: RAATPackv4/backend/requirements.lock
       - run: python -m pip install -r RAATPackv4/backend/requirements.lock
 
       - uses: actions/download-artifact@v8
         with:
-          name: ${{ needs.build.outputs.zip }}
+          name: RAATPack4-Setup.exe
           path: given
           skip-decompress: true
 
-      # Windows marks every file from a downloaded zip as "from the internet", and refuses more to such files.
-      - name: Unzip it like a download
+      # Windows marks a downloaded file as "from the internet", and refuses more to such files.
+      - name: Mark it as downloaded
         shell: pwsh
         run: |
-          Expand-Archive (Get-ChildItem given -Recurse -File -Filter *.zip).FullName unzipped
-          $files = Get-ChildItem unzipped -Recurse -File
-          $files | ForEach-Object { Set-Content -LiteralPath $_.FullName -Stream Zone.Identifier -Value "[ZoneTransfer]", "ZoneId=3" }
-          Write-Host "$($files.Count) files marked"
+          $setup = Get-ChildItem given -Recurse -File -Filter RAATPack4-Setup.exe
+          Set-Content -LiteralPath $setup.FullName -Stream Zone.Identifier -Value "[ZoneTransfer]", "ZoneId=3"
+          Move-Item $setup.FullName RAATPack4-Setup.exe
+          Get-Item RAATPack4-Setup.exe -Stream *
 
-      - name: Open it, compare its results, and close its window
+      # 1366 x 768 is a small laptop, 1536 x 864 and 1280 x 720 are what 1920 x 1080 gives when it is enlarged to 125% and 150%.
+      - name: Install it, open it, compare its results, update it and remove it
         env:
           PYTHONIOENCODING: utf-8
-        run: python -B -W ignore RAATPackv4/build/check_app.py unzipped/RAATPack4/RAATPack4.exe --window window.png
+        run: python -B -W ignore RAATPackv4/build/check_setup.py RAATPack4-Setup.exe pictures --screen 1366x768 --screen 1280x720 --screen 1536x864 --screen 1920x1080
 
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: picture-of-the-window
-          path: window.png
+          name: pictures-${{ matrix.windows }}
+          path: pictures
           if-no-files-found: warn
           retention-days: 30
 
@@ -130,7 +139,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: ${{ needs.build.outputs.zip }}
+          name: RAATPack4-Setup.exe
           path: given
           skip-decompress: true
 
@@ -138,21 +147,24 @@ jobs:
       - name: Publish a GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-          ZIP: ${{ needs.build.outputs.zip }}
+          VERSION: ${{ needs.build.outputs.version }}
         run: |
-          version="${ZIP#RAATPack4-}"
-          version="${version%-windows.zip}"
-          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "raatpack4-v$version" ]; then
-            echo "::error::The tag is $GITHUB_REF_NAME, but the program is version $version."
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "raatpack4-v$VERSION" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but the program is version $VERSION."
             exit 1
           fi
+          title="RAAT-Pack $VERSION" trial="" early=()
+          case "$VERSION" in *b*)
+            title="RAAT-Pack ${VERSION%b*} beta ${VERSION#*b}" early=(--prerelease)
+            trial="This is a trial version. Keep using RAAT-Pack 3 for results that leave the lab." ;;
+          esac
           cat > notes.md <<NOTES
-          **RAAT-Pack $version for Windows 10 and 11**
+          **$title for Windows 10 and 11.** $trial
 
-          1. Download \`$ZIP\` below. Right-click it and choose *Extract All*.
-          2. Open the \`RAATPack4\` folder and double-click **RAATPack4.exe**.
-          3. If Windows says it protected your PC, click *More info*, then *Run anyway*.
+          1. Download **RAATPack4-Setup.exe** below. If the browser says it is not commonly downloaded, choose *Keep*.
+          2. Open it and click *Install*. If Windows says it protected your PC, click *More info*, then *Run anyway*. It says so because the program is not signed by a registered publisher.
+          3. RAAT-Pack 4 opens by itself. After that, it is on the desktop and in the Start menu.
 
-          Nothing has to be installed. \`READ ME FIRST.txt\` says where your mixes are kept.
+          It needs no administrator password, Python, MATLAB or Excel. RAAT-Pack 3 and its files stay as they are.
           NOTES
-          gh release create "raatpack4-v$version" "$(find given -name '*.zip')" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "RAAT-Pack $version" --notes-file notes.md --latest=false
+          gh release create "raatpack4-v$VERSION" "$(find given -name '*.exe')" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$title" --notes-file notes.md --latest=false "${early[@]}"

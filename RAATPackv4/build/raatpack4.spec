@@ -5,6 +5,7 @@ the result. One list for both, so a part cannot be forgotten on one of them.
 The calculation files are kept as the readable files they are, and the program runs from them. PyInstaller would normally pack them away.
 Then a recheck could not compare them with their approved fingerprints, and nobody could look at what calculated a report.
 """
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -14,7 +15,7 @@ from PyInstaller.utils.hooks import collect_submodules
 HERE = Path(SPECPATH).resolve()
 BACKEND, SCREENS, EXAMPLES = HERE.parent / "backend", HERE / "build" / "screens", HERE.parent / "example-data"
 VERSION = next(line.split('"')[1] for line in (BACKEND / "raatpack4" / "__init__.py").read_text(encoding="utf-8").splitlines() if line.startswith("__version__"))
-NUMBER = VERSION.split(".dev")[0]                       # a Mac only accepts numbers
+NUMBER = re.match(r"\d+\.\d+\.\d+", VERSION).group(0)      # 4.0.0 for the beta 4.0.0b1, because a Mac only accepts numbers
 MAC, WINDOWS = sys.platform == "darwin", sys.platform == "win32"
 WHO = "Rutgers Asphalt Pavement Laboratory"
 
@@ -77,5 +78,4 @@ if MAC:
     )
 else:
     # Beside the program, not in its folder of parts, because Windows only looks there.
-    for name in ("RAATPack4.exe.config", "READ ME FIRST.txt"):
-        shutil.copy(HERE / "windows" / name, Path(DISTPATH) / "RAATPack4" / name)
+    shutil.copy(HERE / "windows" / "RAATPack4.exe.config", Path(DISTPATH) / "RAATPack4")

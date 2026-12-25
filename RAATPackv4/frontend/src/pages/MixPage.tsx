@@ -66,7 +66,7 @@ export default function MixPage() {
           {editing
             ? <MixForm mix={mix} saveLabel="Save details" cancel={() => setEditing(false)}
                 save={async d => { await api.changeMix(id, d); await again(); setEditing(false); }} />
-            : <dl className="facts">{details.map(([label, value]) => (
+            : <dl className="facts notes">{details.map(([label, value]) => (
                 <div key={label}><dt>{label}</dt><dd>{value === null || value === "" ? <span className="muted">Not entered</span> : value}</dd></div>))}</dl>}
         </div>
       </section>

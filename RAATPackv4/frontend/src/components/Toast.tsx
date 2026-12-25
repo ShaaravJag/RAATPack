@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useRef, useState, ReactNode } from "react";
+import { createContext, useCallback, useContext, useMemo, useRef, useState, ReactNode } from "react";
 import useEscape from "../lib/useEscape";
 
 type Kind = "ok" | "err";
@@ -6,6 +6,13 @@ interface Msg { id: number; text: string; kind: Kind; at: Date }
 
 const Ctx = createContext<(msg: string, kind?: Kind) => void>(() => {});
 export const useToast = () => useContext(Ctx);
+const Past = createContext({ count: 0, errors: 0, open: () => {} });
+
+/** Opens the messages of before. It is in the side bar, because over the page it would cover the numbers there. */
+export function PastMessages() {
+  const { count, errors, open } = useContext(Past);
+  return count ? <div><button className="link" onClick={open} title="Show recent messages, for example to report a problem">Messages ({count}{errors ? `, ${errors} error${errors === 1 ? "" : "s"}` : ""})</button></div> : null;
+}
 
 const HISTORY = 20;                 // how many past messages stay readable
 const DISMISS_OK_MS = 4000;         // successes fade on their own; errors never do
@@ -35,10 +42,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   useEscape(() => setOpen(false), open);
   const errors = log.filter(m => m.kind === "err").length;
+  const past = useMemo(() => ({ count: log.length, errors, open: () => setOpen(true) }), [log.length, errors]);
 
   return (
     <Ctx.Provider value={show}>
-      {children}
+      <Past.Provider value={past}>{children}</Past.Provider>
 
       {/* Announced to a screen reader without stealing focus. */}
       <div aria-live="polite" aria-atomic="false" className="sronly">
@@ -52,12 +60,6 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <button className="toastx" onClick={() => drop(m.id)} title="Dismiss" aria-label="Dismiss message">✕</button>
           </div>
         ))}
-        {!!log.length && (
-          <button className="toasthist" onClick={() => setOpen(o => !o)}
-            title="Show recent messages — useful when reporting a problem">
-            {open ? "Hide" : "Messages"} ({log.length}{errors ? `, ${errors} error${errors === 1 ? "" : "s"}` : ""})
-          </button>
-        )}
       </div>
 
       {open && (

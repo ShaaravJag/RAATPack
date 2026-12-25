@@ -12,11 +12,11 @@ const text = (value: number | null | undefined) => shown(value, 0);
 
 /** Version 3's settings, the limits for notes, and the usual conditions of each test. None of them changes a saved result. */
 export default function Settings() {
-  const { data, problem, again } = useLoad(() => Promise.all([api.settings(), api.tests()]), "settings");
+  const { data, problem, again } = useLoad(() => Promise.all([api.settings(), api.tests(), api.health()]), "settings");
   const say = useToast();
   if (problem) return <div className="page"><div className="alert err" role="alert">The settings could not be opened. {problem}</div></div>;
   if (!data) return <div className="page"><div className="row"><span className="spin" /> Opening…</div></div>;
-  const [settings, { tests, dynamic_modulus }] = data;
+  const [settings, { tests, dynamic_modulus }, { version }] = data;
 
   /** Gives back what went wrong, or nothing. */
   const keep = async (ask: () => Promise<All>) => {
@@ -33,7 +33,7 @@ export default function Settings() {
       <section className="panel" aria-labelledby="computer"><div className="ph"><h2 id="computer">This computer</h2></div><div className="pb col">
         <label className="f half"><span>Light or dark</span><select className="i" value={settings.theme} onChange={async e => { const why = await save({ theme: e.target.value }); if (why) say(why, "err"); }}>
           <option value="system">As this computer is set</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
-        <dl className="kv"><dt>Mixes are kept in</dt><dd className="wrap">{settings.data_folder}</dd></dl></div></section>
+        <dl className="kv"><dt>Mixes are kept in</dt><dd className="wrap">{settings.data_folder}</dd><dt>Version of RAAT-Pack</dt><dd>{version}</dd></dl></div></section>
     </div>
   );
 }

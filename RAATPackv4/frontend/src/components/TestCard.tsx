@@ -4,7 +4,7 @@ import { api } from "../lib/api";
 import { curvesOf, loadRange, tailRange, wheel } from "../lib/tests";
 import useDrawings from "../lib/useDrawings";
 import type { Correction, Run, Sample, Template, Test } from "../lib/types";
-import Chart, { curveColor, explained } from "./Chart";
+import Chart, { curveColor, Drawing, explained } from "./Chart";
 import EditTest from "./EditTest";
 import PickPoint from "./PickPoint";
 import RawData from "./RawData";
@@ -68,6 +68,7 @@ export default function TestCard({ mixId, test, runs, samples, templates, change
       {test.tail && <TailChoice mixId={mixId} test={test} runs={runs} changed={changed} />}
       {onCurve && onDrawing && <PickPoint key={onCurve.id + choosing.what} mixId={mixId} test={test} run={onCurve} drawing={onDrawing} what={choosing.what} color={curveColor(test.wheels.length ? 2 * runs.indexOf(onCurve) + Number(choosing.what.endsWith("_right")) : runs.indexOf(onCurve))}
         close={() => setChoosing(null)} saved={async () => { await changed(); setChoosing(null); say(`${onCurve.label} calculated again`); }} />}
+      {!any && runs.some(r => !drawn[r.id]) && <Drawing height={420} />}
       {any && !onDrawing && <>
         {runs.length > 1 && <p className="small muted lead">{one ? `Choose the same ${test.several ? "file" : "sample"} again to go back to every curve.` : test.several && !test.wheels.length ? "Each curve is the average of the wheels in one file. Choose a file in the table to see its wheels." : `Choose a ${test.several ? "file" : "sample"} in the table to see how its result was found on the curve.`}</p>}
         {selected && detail && !selected.error && <div className="row">

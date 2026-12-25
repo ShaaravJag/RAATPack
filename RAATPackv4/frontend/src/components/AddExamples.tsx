@@ -21,7 +21,7 @@ export default function AddExamples({ added }: { added: () => void }) {
     <section className="col" aria-label="Example mixes">
       <div className="row"><button className="btn" disabled={busy} onClick={add}>{busy && <span className="spin" />}Add the example mixes</button>
         <span className="small muted wrap" role="status">{busy ? "RAAT-Pack is calculating every result. This takes about ten seconds."
-          : `To look around first: ${missing.map(m => m.name).join(" and ")}. They are made up, are marked “Example data” everywhere, and stay in this list.`}</span></div>
+          : `${missing.map(m => m.name).join(" and ")}: made up, marked “Example data” everywhere, and they stay in this list.`}</span></div>
       {problem && <div className="alert err" role="alert">{problem}</div>}
     </section>
   );

@@ -52,3 +52,21 @@ test("two quick changes to samples both stay when the answer to the first comes 
   await expect(row("1")).toContainText("6.1");
   await expect(row("2")).toContainText("6.4");
 });
+
+test("a chart that takes long keeps its place, and says so", async ({ page, program }) => {
+  const mix = await program.withMix("Example"), used = await sample(program, mix, "115", "1", "compacted");
+  await load(program, mix, "ideal_ct", demo("IDEAL-CT").slice(0, 1), [{ ...SIZES, sample: used }]);
+  let draw = () => {};
+  const wait = new Promise<void>(done => { draw = done; });
+  await page.route("**/chart", async route => { await wait; await route.continue(); });
+  for (const where of ["", "/side-by-side"]) {
+    await page.goto(`/#/mix/${mix.id}${where}`);
+    const place = page.getByText("Drawing the curves…");
+    await expect(place).toBeVisible();
+    await expect(page.locator(".chartbox")).toHaveCount(0);
+    if (!where) continue;
+    draw();
+    await expect(page.locator(".chartbox .plot-container")).toHaveCount(1);
+    await expect(place).toHaveCount(0);
+  }
+});

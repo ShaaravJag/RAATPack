@@ -388,7 +388,7 @@ npm run test:e2e                                         # the full workflow in 
 ./build/build_mac.sh                                     # makes and checks build/dist/RAATPack4.app
 python build/check_app.py PROGRAM                        # does a packaged program calculate the same as the project?
 RAATPACK4_APP=PROGRAM npx playwright test                # from frontend: the full workflow in the packaged program
-powershell -ExecutionPolicy Bypass -File build\build_windows.ps1     # on Windows: build\dist\RAATPack4-VERSION-windows.zip. GitHub does this: release-v4.yml
+powershell -ExecutionPolicy Bypass -File build\build_windows.ps1     # on Windows: build\dist\RAATPack4-Setup.exe. Needs Inno Setup 6. GitHub does this: release-v4.yml
 ```
 
 ### Folders
@@ -420,7 +420,7 @@ Added 2026-12-25 with task 51. Someone opens it with a double click. It has its 
 - **It has to match the project to the last digit.** `build/check_app.py` calculates every kind of test in both and stops the build if one number differs.
 - **It uses the same saved mixes** as version 4 started from the project, in the same folder. A program that is older than the saved mixes leaves them alone and says so.
 - **The Mac app is for macOS 14 or newer on Apple processors.** It is not signed by a registered developer. Another Mac blocks it the first time, until someone allows it under System Settings > Privacy & Security > Open Anyway.
-- **The Windows program is for Windows 10 and 11, 64-bit** (task 52). GitHub makes it, compares it with the project, and opens it on a second computer that did not make it. It is not signed either, so Windows may ask for More info > Run anyway. Its window needs Edge WebView2, which Windows 11 has and nearly every Windows 10. Without it, version 4 opens in the browser.
+- **The Windows program is for Windows 10 and 11, 64-bit** (task 52). People get one file, `RAATPack4-Setup.exe`. It installs for the person who opens it, without an administrator password, and puts RAAT-Pack 4 on the desktop and in the Start menu. A newer one replaces the program and leaves the mixes alone, and so does removing it under Settings > Apps. GitHub makes it, compares it with the project, and installs, opens, updates and removes it on Windows Server 2022, Windows Server 2025 and Windows 11. It is not signed either, so Windows may ask for More info > Run anyway. Its window needs Edge WebView2, which Windows 11 has and nearly every Windows 10. Without it, version 4 opens in the browser. The window opens at 1440 x 920, and fills the screen where that does not fit.
 - **Both read files as UTF-8,** so a machine file with unusual letters is read the same on both.
 - **Tags for version 4 start with `raatpack4-v`.** Tags that start with `v` publish version 3. A version 4 release is not marked "latest", because that is where the lab finds version 3.
 

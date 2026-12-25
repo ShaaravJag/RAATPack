@@ -23,4 +23,4 @@ export default function ExampleBanner({ children }: { children: ReactNode }) {
 }
 
 /** In a list, beside the name of a mix with example data. */
-export const ExampleTag = ({ said }: { said: string }) => said ? <> <span className="chip warn" title={said}>Example data</span></> : null;
+export const ExampleTag = ({ said }: { said: string }) => said ? <> <span className="chip warn beside" title={said}>Example data</span></> : null;
