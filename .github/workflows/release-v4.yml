@@ -162,6 +162,9 @@ jobs:
             echo "::error::The tag is $GITHUB_REF_NAME, but the program is version $VERSION."
             exit 1
           fi
+          # A tag already says which commit it is. GitHub refuses this token when it names a commit that changes a workflow (error 403).
+          commit=(--verify-tag)
+          [ "$GITHUB_REF_TYPE" = "tag" ] || commit=(--target "$GITHUB_SHA")
           title="RAAT-Pack $VERSION" trial="" early=()
           case "$VERSION" in *b*)
             title="RAAT-Pack ${VERSION%b*} beta ${VERSION#*b}" early=(--prerelease)
@@ -177,4 +180,4 @@ jobs:
 
           It needs no administrator password, Python, MATLAB or Excel. RAAT-Pack 3 and its files stay as they are.
           NOTES
-          gh release create "raatpack4-v$VERSION" "$(find given -name '*.exe')" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$title" --notes-file notes.md --latest=false "${early[@]}"
+          gh release create "raatpack4-v$VERSION" "$(find given -name '*.exe')" --repo "$GITHUB_REPOSITORY" "${commit[@]}" --title "$title" --notes-file notes.md --latest=false "${early[@]}"
