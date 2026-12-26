@@ -1248,3 +1248,4 @@ Put the averages of several mixes next to each other.
 - **The limit for air voids is the one that was already in the settings** (0.5 percentage points). It is now also used between the averages of mixes. No new limit was added.
 - **Dynamic Modulus is not compared yet,** and there is no report of a comparison. The page says the first.
 - **`library/compare.py`, `library/runs.py` and `api/compare.py` were changed as well,** so both screens share one calculation of the averages.
+- **This is in version 4.0.0b3,** beta 3.
