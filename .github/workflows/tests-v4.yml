@@ -1,0 +1,74 @@
+name: tests-v4
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:                    # before a release: release-v4.yml
+
+jobs:
+  calculations:
+    name: Calculations (${{ matrix.system }})
+    runs-on: ${{ matrix.system }}
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [macos-latest, windows-latest, ubuntu-latest]
+    defaults:
+      run:
+        working-directory: RAATPackv4/backend
+    env:
+      # The comparison table uses characters the Windows console cannot print by default.
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: RAATPackv4/backend/requirements.lock
+
+      - name: Install the exact library versions
+        run: python -m pip install -r requirements.lock
+
+      # Version 3 is imported from the repository beside version 4, so it is not installed.
+      - name: Run every calculation test
+        run: python -m pytest -q
+
+      - name: Print the comparison with version 3
+        run: python -m scripts.verify_engine
+
+  screens:
+    name: Screens (${{ matrix.system }})
+    runs-on: ${{ matrix.system }}
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [macos-latest, windows-latest, ubuntu-latest]
+    defaults:
+      run:
+        working-directory: RAATPackv4/frontend
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: RAATPackv4/backend/requirements.lock
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: RAATPackv4/frontend/package-lock.json
+
+      - run: python -m pip install -r ../backend/requirements.lock
+      - run: npm ci
+      - name: Screen logic
+        run: npm test
+      # Uses the Chrome that GitHub's computers already have.
+      - name: The whole workflow in a real browser
+        run: npm run test:e2e
