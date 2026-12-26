@@ -165,7 +165,7 @@ def sheets(mix: str) -> Iterator[Tuple[str, List[List[Any]]]]:
 
 
 def table_path(mix: str) -> Path:
-    """Where the table is that has these sheets, to practise pasting with."""
+    """Where the table is that has these sheets, to practice pasting with."""
     return Path(f"Example Mix {mix}") / f"Example {mix} air void table.xlsx"
 
 

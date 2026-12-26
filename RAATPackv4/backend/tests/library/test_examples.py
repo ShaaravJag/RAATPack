@@ -253,3 +253,28 @@ def test_every_file_in_the_folder_is_known(tmp_path):
     (tmp_path / "new.csv").write_bytes(b"new")
     make_example_data.remember([*here[:1], tmp_path / "new.csv"], tmp_path / "list.txt")
     assert (tmp_path / "list.txt").read_text(encoding="utf-8") == f"{before}{files.fingerprint(b'new')}  new.csv\n"
+
+
+# ---- the files to practice with ----
+
+def test_the_practice_files_are_the_example_files(tmp_path):
+    folder = examples.practice_files(tmp_path)
+    copied = {str(p.relative_to(folder).as_posix()): p.read_bytes() for p in folder.rglob("*") if p.is_file()}
+    about = copied.pop("About these files.txt").decode("utf-8")
+    assert copied == {str(p.relative_to(config.EXAMPLES).as_posix()): p.read_bytes() for p in config.EXAMPLES.rglob("*") if p.suffix in (".xlsx", ".csv")}
+    assert "Everything in this folder is made up." in about and "example_plan" not in about, "nothing about the program's own code"
+
+
+def test_practice_files_that_are_there_are_left_alone(tmp_path):
+    folder = examples.practice_files(tmp_path)
+    changed, gone = folder / example_plan.table_path("A"), folder / example_plan.BINDER
+    changed.write_bytes(b"typed over")
+    gone.unlink()
+    examples.practice_files(tmp_path)
+    assert changed.read_bytes() == b"typed over" and gone.read_bytes() == (config.EXAMPLES / example_plan.BINDER).read_bytes()
+
+
+def test_practice_files_that_cannot_be_saved_say_where(tmp_path):
+    (tmp_path / "practice files").write_text("a file with the name of the folder")
+    with pytest.raises(LibraryError, match="The practice files could not be put in .*practice files"):
+        examples.practice_files(tmp_path)

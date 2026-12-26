@@ -73,3 +73,11 @@ def test_a_mix_is_rechecked(page):
     found = page.get(f"/api/mixes/{mix['id']}/recheck").json()
     assert found["results"] == 0 and found["states"] == {"same": 0, "close": 0, "different": 0, "not_run": 0} and found["changed_calculations"] == []
     assert page.get("/api/mixes/nothing/recheck").status_code == 404
+
+
+def test_the_practice_files_are_made_and_their_folder_is_opened(page, tmp_path, monkeypatch):
+    shown = []
+    monkeypatch.setattr("raatpack4.library.exports.show", shown.append)
+    folder = page.post("/api/practice-files").json()["folder"]
+    assert folder == str(tmp_path / "practice files") and shown == []
+    assert page.post("/api/practice-files/open").json() == {"ok": True} and list(map(str, shown)) == [folder]

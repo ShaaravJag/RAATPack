@@ -34,7 +34,7 @@ SAID = {
     "D-10": "The time in this file template is in minutes and is not turned into seconds, as in version 2.",
     "N-2": "This fit is solved in small steps, and MATLAB and Python stop at slightly different points. On the lab's sample files, the difference from version 2's reports is up to 0.03%.",
     "N-3": "The slope or inflection point could not be found automatically, so this is an estimate that nobody has confirmed. Version 2 stopped and asked for a point.",
-    "N-5": "Version 2 does not know this spelling of inches and would read the numbers as millimetres. Version 4 turns them into millimetres.",
+    "N-5": "Version 2 does not know this spelling of inches and would read the numbers as millimeters. Version 4 turns them into millimeters.",
     "N-8": "Witczak's prediction uses the temperature that is chosen for shifting, as in version 2. In version 3 it could be an earlier choice.",
     "N-9": "The rut comes from the columns with the average depth in the machine's file, as in version 2. The program does not check them against the depth columns beside them.",
 }

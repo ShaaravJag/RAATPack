@@ -67,6 +67,17 @@ def add_examples(request: Request):
     return examples.add(library(request), who(request))
 
 
+@router.post("/practice-files")
+def practice_files(request: Request):
+    return {"folder": str(examples.practice_files(request.app.state.data_folder))}
+
+
+@router.post("/practice-files/open")
+def open_practice_files(request: Request):
+    exports.show(examples.practice_files(request.app.state.data_folder))
+    return {"ok": True}
+
+
 @router.get("/mixes/{mix_id}")
 def get_mix(request: Request, mix_id: str):
     return marked(request, library(request).mix(mix_id))

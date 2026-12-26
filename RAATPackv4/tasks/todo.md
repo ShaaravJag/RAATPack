@@ -1164,7 +1164,7 @@ The same program for the lab's Windows computers.
 
 **Done when**
 
-- [ ] It opens on Windows 10 or 11 without Python installed
+- [x] It opens on Windows 10 or 11 without Python installed (Windows 11, on a computer of GitHub)
 - [x] GitHub builds it, so no Windows computer is needed to make it
 
 **Check by**
@@ -1195,12 +1195,12 @@ Test the whole workflow in the finished program and write a one-page guide.
 
 **Done when**
 
-- [ ] All ten points in section 9 of the spec are checked and recorded
-- [ ] The guide covers paste, load, compare and export
+- [x] All ten points in section 9 of the spec are checked and recorded
+- [x] The guide covers paste, load, compare and export
 
 **Check by**
 
-- [ ] `npm run test:e2e`
+- [x] `npm run test:e2e` (103, and the walk-through also in the packaged program)
 - [ ] Someone at the lab completes it without help
 
 **Needs:** Tasks 51, 52  
@@ -1208,9 +1208,15 @@ Test the whole workflow in the finished program and write a one-page guide.
 **Size:** M  
 **Covers:** C-2, C-3
 
+- **The guide is also a page in the program** (`Guide.tsx`), made from the same text as `docs/quick-guide.md`. Someone who only has the installer has no other way to read it.
+- **"Get the practice files" puts a copy of the example files in a folder and opens it.** Before, they were hidden inside the program's folder, so nobody could practice pasting and loading. A file that is already there is left alone.
+- **The walk-through takes every name from the guide.** If a button gets another name, or the guide names one that is not there, the test fails.
+- **This is in version 4.0.0b2,** beta 2. Beta 1 has no guide and no practice files.
+- **Nine of the ten points are met.** The tenth needs a person at the lab (`docs/release-check.md` says how).
+
 ### Checkpoint J: ready to send
 
-- [ ] All ten success points pass, or are listed as not yet met
+- [x] All ten success points pass, or are listed as not yet met
 - [ ] You decide when to send it to the team
 
 ## Phase 7. After the demo

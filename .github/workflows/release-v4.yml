@@ -173,6 +173,7 @@ jobs:
           1. Download **RAATPack4-Setup.exe** below. If the browser says it is not commonly downloaded, choose *Keep*.
           2. Open it and click *Install*. If Windows says it protected your PC, click *More info*, then *Run anyway*. It says so because the program is not signed by a registered publisher.
           3. RAAT-Pack 4 opens by itself. After that, it is on the desktop and in the Start menu.
+          4. New to it? Choose *Quick guide* on the left. It also gives you made-up files to practice with.
 
           It needs no administrator password, Python, MATLAB or Excel. RAAT-Pack 3 and its files stay as they are.
           NOTES

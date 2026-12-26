@@ -34,7 +34,7 @@ export default function Mixes() {
       )}
       {problem && <div className="alert err col" role="alert"><span>The list could not be opened. {problem}</span>
         <div><button className="btn sm" onClick={again}>Try again</button></div></div>}
-      {mixes?.length === 0 && !adding && <div className="empty first col center"><h2>No mixes yet</h2><span>Choose <b>New mix</b> to enter your own, or look around in two example mixes first.</span><AddExamples added={again} /></div>}
+      {mixes?.length === 0 && !adding && <div className="empty first col center"><h2>No mixes yet</h2><span>Choose <b>New mix</b> to enter your own, or look around in two example mixes first. The <Link to="/guide">quick guide</Link> shows every step.</span><AddExamples added={again} /></div>}
       {!!mixes?.length && <Search text={text} change={t => setAsked(t ? { find: t } : {}, { replace: true })} found={text.trim() ? found : null} set={setFound} />}
       {listed?.length === 0 && !!mixes?.length && <p className="lead muted" role="status">{found?.samples.length ? "No mix has this in its name, project, client, mix type or binder." : "No mix or sample was found."}</p>}
       {!!listed?.length && (

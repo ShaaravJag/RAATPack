@@ -2,7 +2,7 @@
 
 **Everything in this folder is made up.** No reading, weight, name or date comes from a real test. The files only have the layout of the lab's machine files, so RAAT-Pack 4 reads them like real ones.
 
-They are here for two things: to look around in finished mixes, and to practise with files that cannot do any harm.
+They are here for two things: to look around in finished mixes, and to practice with files that cannot do any harm.
 
 ## Look around
 
@@ -13,7 +13,7 @@ On the **Mixes** page, choose **Add the example mixes**. It takes about ten seco
 | Example Mix A | All ten tests. IDEAL-CT and SCB also have an aged group (LTOA). The four APA runs have about 4, 6, 8 and 10 % air voids, so the trend can be seen. |
 | Example Mix B | IDEAL-CT, HT-IDT, Hamburg and SCB. It is stiffer and more brittle than mix A, and it strips in the Hamburg test. Hamburg run 2 stopped early, at about 17,400 passes, so its rut at 20,000 is an estimate. |
 
-## Practise
+## Practice
 
 Make a mix of your own with **New mix**, and enter it as you would a real one.
 

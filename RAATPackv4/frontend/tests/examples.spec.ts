@@ -86,7 +86,7 @@ test("an example file is pointed out before it is saved, and a file of the lab i
   await expect(page.getByText("made-up file")).toHaveCount(0);
   await expect(page.locator(".chartbox .annotation", { hasText: "Example data" })).toHaveCount(0);
   await files.setInputFiles(join(EXAMPLES, "Example Mix B/HT-IDT/Example B HT-IDT 4.csv"));
-  await expect(page.getByText("Example B HT-IDT 4.csv is a made-up file to practise with.")).toBeVisible();
+  await expect(page.getByText("Example B HT-IDT 4.csv is a made-up file to practice with.")).toBeVisible();
   await chartsAreMarked(page);
 });
 

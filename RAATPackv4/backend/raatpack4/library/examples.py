@@ -1,7 +1,7 @@
 """New in version 4: the example mixes, and the mark on every mix with example data in it (SPEC A-5 and section 8, plan task 50).
 
 The mark is never stored. It follows from what is in a mix: a machine file with the fingerprint of an example file, or a sample with the
-weights of an example sample. So it is also on a mix that someone made to practise with, it stays when a mix is renamed, copied or opened on
+weights of an example sample. So it is also on a mix that someone made to practice with, it stays when a mix is renamed, copied or opened on
 another computer, and it goes away when the example data is taken out.
 """
 from __future__ import annotations
@@ -99,6 +99,21 @@ def add(library: Library, person: str) -> List[Dict[str, Any]]:
     return listed(library)
 
 
+def practice_files(data_folder: Path) -> Path:
+    """A copy of the example files where people can find them, to practice pasting and loading. The program needs its own ones as they are, and they
+    are deep inside its folder. A file that is already there is left alone, also when someone changed it."""
+    folder, about = data_folder / "practice files", Path("README.md")
+    try:
+        for path in (*(e.path for e in example_plan.FILES), example_plan.BINDER, *map(example_plan.table_path, example_plan.MIXES), about):
+            here = folder / ("About these files.txt" if path == about else path)
+            if not here.exists():
+                here.parent.mkdir(parents=True, exist_ok=True)
+                files.write_whole(here, _read(path).split(b"\n## For whoever")[0] if path == about else _read(path))
+    except OSError as e:
+        raise LibraryError(f"The practice files could not be put in {folder}: {e.strerror}.") from None
+    return folder
+
+
 def _made(library: Library, templates: TemplateLibrary, name: str) -> bytes:
     mix_id = library.create_mix(BY, example_plan.MIXES[name], IDS[name])["id"]
     for tab, rows in example_plan.sheets(name):
@@ -131,4 +146,4 @@ def _read(path: Path) -> bytes:
     try:
         return (config.EXAMPLES / path).read_bytes()
     except OSError:
-        raise LibraryError(f"The example files that come with RAAT-Pack are missing, so the example mixes could not be made. Nothing was added. The first missing one is {path.name}.") from None
+        raise LibraryError(f"The example files that come with RAAT-Pack are missing, so this cannot be done. Install RAAT-Pack 4 again. The first missing one is {path.name}.") from None

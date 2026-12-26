@@ -249,3 +249,5 @@ table.samples .from.under { white-space: normal; min-width: 11em; max-width: 20e
 .curvekey[aria-pressed=false] { color: var(--muted); text-decoration: line-through; } .curvekey[aria-pressed=false] svg { opacity: .3; } .curvekey.sel { background: var(--accent-soft); }
 .reportpick { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px 18px; }
 .reportpick label { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
+/* The quick guide */
+.guide { max-width: 860px; } .guide .pb { padding: 6px 28px 24px; line-height: 1.6; } .guide h2 { margin: 24px 0 6px; } .guide p, .guide ol, .guide ul { margin: 0; max-width: none; } .guide ol, .guide ul { padding-left: 1.5em; } .guide li { margin: 3px 0; }
