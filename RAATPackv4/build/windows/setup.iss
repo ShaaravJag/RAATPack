@@ -47,7 +47,8 @@ SolidCompression=yes
 
 [Messages]
 WelcomeLabel1=Install RAAT-Pack 4
-WelcomeLabel2=This is version {#Version}. It takes about a minute, and it needs no Python, MATLAB, Excel or internet.%n%nIf you already have RAAT-Pack 4, this replaces the program. Your mixes and reports are kept.%n%nClick Install to continue.
+WelcomeLabel2=This is version {#Version}. It takes about a minute, and it needs no Python, MATLAB, Excel or internet.%n%nIf you already have RAAT-Pack 4, this replaces the program. Your mixes and reports are kept.
+ClickNext=Click Install to continue, or Cancel to stop.
 FinishedHeadingLabel=RAAT-Pack 4 is installed
 FinishedLabel=You can open it from the desktop or from the Start menu.
 ConfirmUninstall=Do you want to remove %1 from this computer?%n%nYour mixes and reports are kept.
