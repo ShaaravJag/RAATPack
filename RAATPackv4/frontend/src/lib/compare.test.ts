@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { averaged, curveOf, keyOf, nameOf, over, places } from "./compare";
+import { averaged, curveOf, keepPlaces, keyOf, nameOf, over, places, pointsOf } from "./compare";
 import type { Chart, Compared, Group, Run } from "./types";
 
 const row = (run: string, wheel = ""): Compared => ({ run, wheel, values: {}, air_voids: null, left_out: null, failed: false, estimated: false, needs_pick: false, air_voids_apart: null });
@@ -34,5 +34,24 @@ describe("side by side", () => {
   });
   it("counts samples and wheels", () => {
     expect([over({ several: false }, 1), over({ several: false }, 3), over({ several: true }, 6)]).toEqual(["1 sample", "3 samples", "6 wheels"]);
+  });
+});
+
+describe("comparing mixes", () => {
+  it("keeps the colour of a mix when another one is taken away or added", () => {
+    const three = keepPlaces(new Map(), ["a", "b", "c"]);
+    expect([...three]).toEqual([["a", 0], ["b", 1], ["c", 2]]);
+    const two = keepPlaces(three, ["b", "c"]);
+    expect([...two]).toEqual([["b", 1], ["c", 2]]);
+    expect([...keepPlaces(two, ["b", "c", "d", "e"])]).toEqual([["b", 1], ["c", 2], ["d", 0], ["e", 3]]);
+    expect(keepPlaces(two, []).size).toBe(0);
+  });
+  it("puts only counted numbers with air voids on the chart, and counts the others", () => {
+    const at = (values: Compared["values"], more: Partial<Compared> = {}) => ({ ...row("r"), values, air_voids: 7, name: "SCB · 1", ...more });
+    const rows = [at({ fi: 5 }), at({ fi: 0 }, { air_voids: 0 }), at({ fi: 6 }, { air_voids: null }), at({ fi: "Max rut" }), at({ fi: "Max rut" }, { air_voids: null }), at({ fi: null }), at({}),
+      at({ fi: 7 }, { left_out: { reason: "Cracked", person: "A", at: "" } }), at({ fi: 8 }, { failed: true })];
+    const found = pointsOf({ rows }, "fi");
+    expect(found.points.map(p => [p.air_voids, p.value])).toEqual([[7, 5], [0, 0]]);
+    expect([found.without, found.words]).toEqual([1, 2]);
   });
 });

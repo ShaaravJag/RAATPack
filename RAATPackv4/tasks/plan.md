@@ -138,7 +138,7 @@ Trusted calculations (1-15)
 
 **Phase 7. After the demo**
 
-- [ ] 54. Compare two or more mixes
+- [x] 54. Compare two or more mixes
 
 ## What we need from the lab team
 

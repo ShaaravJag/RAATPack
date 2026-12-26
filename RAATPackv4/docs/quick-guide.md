@@ -27,6 +27,8 @@ On the **Mixes** page, choose **New mix**, type a name and choose **Create mix**
 
 Choose **Side by side**. Every sample has its own row and curve, and samples that were tested in the same way share an average. To leave one out of the average, clear its box under **In the average** and give the reason. It stays in the table, and you can tick it again.
 
+With two or more mixes, **Compare mixes** on the **Mixes** page puts their averages next to each other. Only results from the same conditions are compared, so enter the conditions of every test.
+
 ## 5. Make a report
 
 Choose **Reports**. Under the test you want, or under **The whole mix**, choose **Excel** or **PDF**, and then **Open**. The audit pages at the end say which file, sizes and calculation every number came from.

@@ -1229,14 +1229,22 @@ Put the averages of several mixes next to each other.
 
 **Done when**
 
-- [ ] Only results from matching conditions are compared
-- [ ] Air voids are shown beside each result, with a note when they differ
+- [x] Only results from matching conditions are compared
+- [x] Air voids are shown beside each result, with a note when they differ
 
 **Check by**
 
-- [ ] `python -m pytest -q tests/added/test_mix_compare.py`
+- [x] `python -m pytest -q tests/added/test_mix_compare.py`
 
 **Needs:** Tasks 37, 40  
 **Files:** `backend/raatpack4/added/mix_compare.py`, `frontend/src/pages/CompareMixes.tsx`, `backend/tests/added/test_mix_compare.py`  
 **Size:** M  
 **Covers:** S-5
+
+**Decided while building**
+
+- **No number is new.** The averages are the ones each mix has side by side, and nothing is worked out between two mixes: no difference, no order, no verdict. The tests compare both screens number by number.
+- **Stricter than within one mix.** Every condition has to be entered and equal, and the ageing has to be known. What cannot be compared is listed below with the reason, so nothing is missing without a word.
+- **The limit for air voids is the one that was already in the settings** (0.5 percentage points). It is now also used between the averages of mixes. No new limit was added.
+- **Dynamic Modulus is not compared yet,** and there is no report of a comparison. The page says the first.
+- **`library/compare.py`, `library/runs.py` and `api/compare.py` were changed as well,** so both screens share one calculation of the averages.

@@ -84,9 +84,9 @@ def of_group(rows: Sequence[Mapping[str, Any]], *, averaged: bool, conditions_en
     if len({r["tail"] for r in counted if not r["failed"]}) > 1:
         out.append("The fitted tail is counted for some of these samples and not for others, so their fracture energies do not cover the same part of the test.")
     out += _missing(missing)
-    far: Dict[str, str] = {r["run"]: f"{r['name']} ({_two(r['air_voids'])}%)" for r in counted if apart(r["air_voids"], average_air_voids_pct, air_voids_limit_pct) is not None}
+    far: Dict[str, str] = {r["run"]: f"{r['name']} ({two(r['air_voids'])}%)" for r in counted if apart(r["air_voids"], average_air_voids_pct, air_voids_limit_pct) is not None}
     if far:
-        out.append(f"The air voids of {_listed(list(far.values()))} are more than {air_voids_limit_pct:g} percentage points from the group's average of {_two(average_air_voids_pct)}%.")
+        out.append(f"The air voids of {listed(list(far.values()))} are more than {air_voids_limit_pct:g} percentage points from the group's average of {two(average_air_voids_pct)}%.")
     wide = wide_scatter(statistics, cov_limit_pct)
     if wide:
         each = [f"{c['label']}: {_above(abs(statistics[c['key']]['cov']), cov_limit_pct)}%" for c in columns if c["key"] in wide]
@@ -96,16 +96,16 @@ def of_group(rows: Sequence[Mapping[str, Any]], *, averaged: bool, conditions_en
 
 
 def _missing(names: List[str]) -> List[str]:
-    return [f"Air voids are missing for {_listed(names)}."] if names else []
+    return [f"Air voids are missing for {listed(names)}."] if names else []
 
 
-def _listed(names: List[str]) -> str:
+def listed(names: List[str]) -> str:
     if len(names) > MOST_NAMES:
         names = [*names[:MOST_NAMES - 1], f"{len(names) - MOST_NAMES + 1} more"]
     return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
 
 
-def _two(pct: float) -> str:
+def two(pct: float) -> str:
     """Two decimals as Excel shows them, without zeros at the end: 7.1, 6.48."""
     return f"{as_excel_shows(pct, 2):g}"
 

@@ -56,3 +56,29 @@ def test_what_is_refused(client, mix):
 
 def test_a_mix_without_tests(client, mix):
     assert client.get(f"{mix}/side-by-side").json() == {"runs": [], "tests": []}
+
+
+def test_comparing_mixes(client, mix):
+    other = "/api/mixes/" + client.post("/api/mixes", json={"name": "Two"}).json()["id"]
+    a, b = load(client, mix, "beam", 0), load(client, other, "beam", 1)
+    ids = [m.rsplit("/", 1)[1] for m in (mix, other)]
+    asked = "&".join(f"mix={i}" for i in ids)
+    found = client.get(f"/api/compare?{asked}").json()
+    assert found["mixes"] == [{"id": ids[0], "name": "One", "example": ""}, {"id": ids[1], "name": "Two", "example": ""}]
+    assert found["tests"] == [] and [x["mix"] for x in found["alone"]] == ids                       # only the temperature is known, and no sample was chosen
+    for m, r in ((mix, a), (other, b)):
+        sample = client.post(f"{m}/samples/typed", json={"tab": "beams", "kind": "cut", "type": "Beam", "number": "1", "air_voids_pct": 7}).json()["samples"][0]["id"]
+        assert client.patch(f"{m}/tests/{r['id']}", json={"sample": sample, "conditions": {"temperature_c": 20, "frequency_hz": 10, "strain": 400}}).status_code == 200
+    [t] = client.get(f"/api/compare?{asked}").json()["tests"]
+    assert [m["columns"]["nf50_AASHTO"]["average"] for m in t["groups"][0]["mixes"]] == [r["values"]["nf50_AASHTO"] for r in (a, b)]
+    assert {d["mix"] for d in client.get(f"/api/compare/doubts?{asked}").json()} <= set(ids)
+    for wrong, code in (("", 400), (f"?mix={ids[0]}", 400), (f"?mix={ids[0]}&mix=no", 404)):
+        assert client.get(f"/api/compare{wrong}").status_code == client.get(f"/api/compare/doubts{wrong}").status_code == code
+
+
+def test_example_data_is_named_in_a_comparison(client, mix):
+    row = "115\t1\t4746.9\t2703.7\t4753.9\t25.0\t1.000000\t2.315\t2.495\t7.2"
+    assert client.post(f"{mix}/samples", json={"text": row, "tab": "115", "kinds": {"115": "compacted"}}).status_code == 200
+    other = client.post("/api/mixes", json={"name": "Two"}).json()["id"]
+    first, second = client.get(f"/api/compare?mix={mix.rsplit('/', 1)[1]}&mix={other}").json()["mixes"]
+    assert first["example"].startswith("Example data.") and second["example"] == ""

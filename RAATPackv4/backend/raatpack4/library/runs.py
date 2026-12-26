@@ -480,7 +480,22 @@ def for_report(library: Library, mix_id: str, run_id: str) -> Tuple[engine.Run, 
     inputs = _inputs_of(newest)
     if not _same(json.loads(newest["outcome"]), json.loads(json.dumps(_values(r, inputs)))):
         raise LibraryError(f"Calculating {name} again from its stored file gives different numbers than the saved ones, so no report was made. Find out why before you report them.")
-    return r, [*filter(None, [_warning(r, _template(inputs), file_name, data)]), *conditions.said_otherwise(r.test, inputs, conditions.recorded(r, file_name, data))]
+    return r, _about_file(r, inputs, file_name, data)
+
+
+def doubts(library: Library, mix_id: str, run: Mapping[str, Any]) -> List[str]:
+    """What is doubtful about a saved result: its file, what was entered for it, or a sample that was changed later."""
+    try:
+        r, _, file_name, newest, data = _again(library, mix_id, run["id"])
+    except LibraryError as error:
+        return [str(error), *run["since"]]
+    inputs = _inputs_of(newest)
+    different = not _same(json.loads(newest["outcome"]), json.loads(json.dumps(_values(r, inputs))))
+    return [*(["Calculating again from the stored file gives different numbers than the saved ones. Do not report them until the difference is explained."] if different else []), *_about_file(r, inputs, file_name, data), *run["since"]]
+
+
+def _about_file(r: engine.Run, inputs: Mapping[str, Any], file_name: str, data: bytes) -> List[str]:
+    return [*filter(None, [_warning(r, _template(inputs), file_name, data)]), *conditions.said_otherwise(r.test, inputs, conditions.recorded(r, file_name, data))]
 
 
 def _drawing(r: engine.Run, name: str, inputs: Mapping[str, Any]) -> Dict[str, Any]:

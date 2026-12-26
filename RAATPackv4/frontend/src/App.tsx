@@ -7,6 +7,7 @@ import YourName from "./components/YourName";
 import { api, UNREACHABLE } from "./lib/api";
 import { applyTheme } from "./lib/theme";
 import AddTest from "./pages/AddTest";
+import CompareMixes from "./pages/CompareMixes";
 import DynamicModulus from "./pages/DynamicModulus";
 import Guide from "./pages/Guide";
 import MixPage from "./pages/MixPage";
@@ -41,7 +42,7 @@ export default function App() {
       <div className="shell">
         <aside className="side">
           <div className="brand"><div className="mark">RA</div><div><b>RAAT-Pack 4</b><span>Rutgers Asphalt Pavement Lab</span></div></div>
-          <nav className="nav"><NavLink to="/" className={({ isActive }) => isActive || place.pathname.startsWith("/mix/") ? "active" : ""}>Mixes</NavLink>
+          <nav className="nav"><NavLink to="/" className={({ isActive }) => isActive || /^\/(mix\/|compare$)/.test(place.pathname) ? "active" : ""}>Mixes</NavLink>
             <NavLink to="/templates" className={({ isActive }) => isActive ? "active" : ""}>File templates</NavLink>
             <NavLink to="/settings" className={({ isActive }) => isActive ? "active" : ""}>Settings</NavLink>
             <NavLink to="/guide" className={({ isActive }) => isActive ? "active" : ""}>Quick guide</NavLink></nav>
@@ -74,6 +75,7 @@ export default function App() {
                     <Route path="/mix/:id/side-by-side" element={<SideBySide />} />
                     <Route path="/mix/:id/report" element={<Report />} />
                     <Route path="/mix/:id/dynamic-modulus" element={<DynamicModulus />} />
+                    <Route path="/compare" element={<CompareMixes />} />
                     <Route path="/templates" element={<Templates />} />
                     <Route path="/settings" element={<Settings />} />
                     <Route path="/guide" element={<Guide />} />

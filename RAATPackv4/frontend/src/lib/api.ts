@@ -1,4 +1,4 @@
-import type { Chart, Correction, Dm, DmChanges, DmKnown, DmShown, Entered, ExampleMix, FilePreview, Found, FromWeights, Kind, Mix, MixDetails, MixFileOpened, MixListed, Numbers, Points, Preview, Recheck, ReportFormat, ReportTyped, Run, Samples, SavedReport, Settings, SettingsChanges, SideBySide, Template, TemplateList, TemplateTry, Tests, Tried, Values } from "./types";
+import type { Chart, Correction, Dm, DmChanges, DmKnown, DmShown, Doubt, Entered, ExampleMix, FilePreview, Found, FromWeights, Kind, Mix, MixDetails, MixesCompared, MixFileOpened, MixListed, Numbers, Points, Preview, Recheck, ReportFormat, ReportTyped, Run, Samples, SavedReport, Settings, SettingsChanges, SideBySide, Template, TemplateList, TemplateTry, Tests, Tried, Values } from "./types";
 
 /** Every request to the program running on this computer goes through here. */
 
@@ -72,6 +72,9 @@ export const api = {
   sideBySide: (mix: string) => call<SideBySide>("GET", `/mixes/${mix}/side-by-side`),
   leaveOut: (mix: string, run: string, wheel: string, reason: string) => call<SideBySide>("POST", `/mixes/${mix}/side-by-side/leave-out`, { run, wheel, reason }),
   putBack: (mix: string, run: string, wheel: string) => call<SideBySide>("POST", `/mixes/${mix}/side-by-side/put-back`, { run, wheel }),
+  /** The averages of several mixes. Reading their files again takes longer, so what is doubtful about them is asked for apart. */
+  compare: (mixes: string[]) => call<MixesCompared>("GET", `/compare?${new URLSearchParams(mixes.map(m => ["mix", m]))}`),
+  compareDoubts: (mixes: string[]) => call<Doubt[]>("GET", `/compare/doubts?${new URLSearchParams(mixes.map(m => ["mix", m]))}`),
   points: (mix: string, run: string) => call<Points>("GET", `/mixes/${mix}/tests/${run}/points`),
   originalFile: (mix: string, run: string) => `/api/mixes/${mix}/tests/${run}/file`,
   /** Dynamic Modulus tests. The first thing saved for "new" starts one. */

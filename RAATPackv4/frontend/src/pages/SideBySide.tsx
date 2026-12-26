@@ -25,7 +25,7 @@ export default function SideBySide() {
     <div className="page">
       <div className="pagehead"><div>{back}<h1>Side by side</h1>
         <p className="small">Samples share an average only when they were tested in the same way. Choose a row to find its curve.</p></div>
-        <div className="row">{(!!tests.length || !!dms.data.length) && <Link className="btn sm plain" to={`/mix/${id}/report`}>Reports</Link>}
+        <div className="row">{!!tests.length && <Link className="btn sm plain" to={`/compare?mix=${id}`}>Compare with other mixes</Link>}{(!!tests.length || !!dms.data.length) && <Link className="btn sm plain" to={`/mix/${id}/report`}>Reports</Link>}
         {tests.length > 2 && <nav className="row" aria-label="Tests">{tests.map(t => <button key={t.test} className="btn sm" onClick={() => document.getElementById(`compare-${t.test}`)?.scrollIntoView()}>{t.about.name}</button>)}</nav>}</div></div>
       {!tests.length && !dms.data.length && <div className="empty col center"><span>There is nothing to compare yet. Load the files from the test machine first.</span><Link className="btn primary plain" to={`/mix/${id}/add-test`}>Add a test</Link></div>}
       {tests.map(t => <OneTest key={t.test} mixId={id} test={t.about} compared={t} runs={all.data!.runs.filter(r => r.test === t.test)} set={all.set} />)}

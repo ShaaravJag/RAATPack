@@ -117,6 +117,15 @@ export interface TrendLine {
   points: { run: string; wheel: string; air_voids: number; value: number }[]; line: { x: number[]; y: number[] };
 }
 export interface SideBySide { runs: Run[]; tests: { test: string; columns: Test["results"]; groups: Group[] }[] }
+/** The averages of one mix in a comparison, the same as side by side. `name` of a row is the name of its file there. */
+export type ComparedMix = Pick<Group, "counted" | "columns" | "air_voids" | "new" | "wide" | "notes"> & { mix: string; rows: (Compared & { name: string })[] };
+/** Several mixes next to each other. A group has only mixes that are known to have been tested in the same way. `alone` is what cannot be compared, and why. */
+export interface MixesCompared {
+  mixes: { id: string; name: string; example: string }[]; tests: { test: string; columns: Test["results"]; groups: { name: string; mixes: ComparedMix[]; notes: string[] }[] }[];
+  alone: { test: string; mix: string; name: string; why: string }[];
+}
+/** What reading the stored files again shows about the averages of one mix in a comparison. */
+export interface Doubt { test: string; name: string; mix: string; notes: string[] }
 /** What a correction would give. Nothing is saved. */
 export interface Tried { chart: Chart; values: Run["values"]; error: string }
 export interface Points { columns: string[]; total: number; step: number; rows: (number | null)[][] }

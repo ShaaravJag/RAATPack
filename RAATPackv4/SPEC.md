@@ -278,10 +278,28 @@ Added 2026-12-24 with task 48. "Recheck" is on the page of a mix.
 
 What it cannot check is what was typed or pasted, such as weights, sizes and air voids, because no machine file has it. It also compares numbers only, not the wording of notes and warnings.
 
+### 5.4d Comparing mixes
+
+Added 2026-12-26 with task 54. "Compare mixes" is on the Mixes page, and side by side links to it. Any number of mixes can be chosen.
+
+**No number is new.** Every average, standard deviation and COV is the one that the mix has side by side. Nothing is worked out between two mixes: no difference, no percentage, no order and no verdict.
+
+**Averages stand next to each other only when it is known that the samples were tested in the same way.** The ageing and every condition of the test have to be equal, and every condition has to be entered. This is stricter than within one mix, where results without conditions still share an average with a note, because two mixes were often tested for different projects. How far an APA test went comes from its file, as side by side. What a machine file says about another condition is never used in place of what was not entered.
+
+**What cannot be compared is listed below, with the reason:** a condition that was not entered, no sample chosen so that the ageing is not known, aged and unaged samples in one file, every result left out, no file that could be calculated, or no other chosen mix with results from the same conditions. Dynamic Modulus is listed there too, because its tests are not compared yet.
+
+**Air voids are beside every average,** and a note says when the average air voids of the mixes are further apart than the limit for air voids in the settings (0.5 percentage points). It goes by the lowest and the highest, names both, and appears above the limit and not on it. A mix without air voids is named. For Cold SCB, a note says when the fitted tail is counted in one mix and not in another. The notes that each mix has side by side are repeated with its name. The rules are in `added/mix_compare.py`.
+
+**The sample numbers are always there.** Each average names the samples it is over and those that are not in it, and "Show each one" gives the air voids and results of every sample or wheel. A chart has one result of every sample against its air voids. Each mix has its own colour and shape, and keeps them when another mix is taken away. No line is drawn.
+
+**The stored files are checked again,** and "Check ... before using its average" stands above the table with the same doubts as in a mix report: a wrong template, sizes or conditions that the file says otherwise, a sample that was changed later, or other numbers than the saved ones. If that check itself fails, the page says so.
+
+Example mixes are marked in every list, table and chart. There is no report of a comparison yet.
+
 ### 5.5 Notes and warnings
 Warnings point something out. They never say pass or fail, and never change a number. The limits below are in the settings, except those for Dynamic Modulus, which are version 2's.
 
-- Air voids missing, or more than 0.5 percentage points away from the group's average (can be changed)
+- Air voids missing, or more than 0.5 percentage points away from the group's average (can be changed). The same limit is used between the averages of mixes that are compared (5.4d)
 - Scatter (COV) above 15% (can be changed for each test)
 - A result estimated beyond the end of the test
 - A Hamburg rut that is estimated to be lower than the rut that was already measured, with both numbers. Shown before saving, on the page of the mix, side by side and in every report. Only for tests that stopped early. Approved by the user 2026-12-25. See D-2 in the decision log

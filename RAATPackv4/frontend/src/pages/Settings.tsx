@@ -95,7 +95,7 @@ function Limits({ tests, settings, save, dynamic }: { tests: Test[]; settings: A
     return out;
   }
   return (
-    <Form id="limits" title="Limits for notes" ready={ready} save={save} about="A limit only decides when something is pointed out. It never says pass or fail. The first two are for comparing samples side by side.">
+    <Form id="limits" title="Limits for notes" ready={ready} save={save} about="A limit only decides when something is pointed out. It never says pass or fail. The first two are for comparing samples side by side. The one for air voids is also how far the averages of two mixes may be apart before it is pointed out.">
       <div className="grid3">{Object.entries(LIMITS).map(([key, label]) => <label className="f" key={key}><span>{label}</span>
         <input className="i num" inputMode="decimal" value={typed[key]} onChange={e => setTyped(now => ({ ...now, [key]: e.target.value }))} /></label>)}</div>
       <fieldset className="kinds"><legend>Another COV limit for some tests (%)</legend><div className="grid4">{tests.map(t => <label className="f" key={t.id}><span>{t.name}</span>

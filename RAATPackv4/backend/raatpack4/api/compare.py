@@ -1,11 +1,13 @@
-"""Requests about the side by side screen."""
+"""Requests about the side by side screen, and about comparing mixes."""
 from __future__ import annotations
 
-from fastapi import APIRouter, Request
+from typing import List
+
+from fastapi import APIRouter, Query, Request
 from pydantic import BaseModel
 
 from ..library import compare, exclusions
-from .mixes import library, who
+from .mixes import library, marked, who
 
 router = APIRouter()
 
@@ -18,6 +20,17 @@ class Result(BaseModel):
 
 class LeftOut(Result):
     reason: str = ""
+
+
+@router.get("/compare")
+def mixes(request: Request, mix: List[str] = Query(default=[])):
+    found = compare.mixes(library(request), mix)
+    return {**found, "mixes": [marked(request, m) for m in found["mixes"]]}
+
+
+@router.get("/compare/doubts")
+def doubts(request: Request, mix: List[str] = Query(default=[])):
+    return compare.doubts(library(request), mix)
 
 
 @router.get("/mixes/{mix_id}/side-by-side")

@@ -23,7 +23,7 @@ export default function Mixes() {
     <div className="page">
       <div className="pagehead">
         <div><h1>Mixes</h1><p>Everything about a mix is kept in one place: its samples, weights, air voids and test results.</p></div>
-        <div className="row">{file.button}{!adding && <button className="btn primary" onClick={() => setAdding(true)}>New mix</button>}</div>
+        <div className="row">{(mixes?.length ?? 0) > 1 && <Link className="btn plain" to="/compare">Compare mixes</Link>}{file.button}{!adding && <button className="btn primary" onClick={() => setAdding(true)}>New mix</button>}</div>
       </div>
       {file.message}
       {adding && (

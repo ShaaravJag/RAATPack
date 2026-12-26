@@ -21,6 +21,8 @@ const dark = () => document.documentElement.dataset.theme !== "light" && (docume
 const COMPARED = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"], COMPARED_ON_DARK = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"];
 const DASHES = ["solid", "dash", "dot", "dashdot"], SYMBOLS = ["circle", "square", "diamond", "triangle-up"];
 export const comparedLine = (i: number) => ({ color: (dark() ? COMPARED_ON_DARK : COMPARED)[i % 8], dash: DASHES[Math.floor(i / 8) % DASHES.length], symbol: SYMBOLS[Math.floor(i / 8) % SYMBOLS.length] });
+/** For several mixes on one chart: every mix has its own shape as well, because its points are apart from each other. */
+export const mixPoint = (i: number) => ({ color: comparedLine(i).color, symbol: SYMBOLS[(i + Math.floor(i / 8)) % SYMBOLS.length] });
 export const curveColor = (i: number) => (dark() ? ON_DARK : PALETTE)[i % PALETTE.length];
 
 /** The lines that explain a result, in colours that differ from the curves. The point that was used is drawn last, so another marker never hides it. */
