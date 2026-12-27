@@ -1249,3 +1249,4 @@ Put the averages of several mixes next to each other.
 - **Dynamic Modulus is not compared yet,** and there is no report of a comparison. The page says the first.
 - **`library/compare.py`, `library/runs.py` and `api/compare.py` were changed as well,** so both screens share one calculation of the averages.
 - **This is in version 4.0.0b3,** beta 3.
+- **Version 4.0.0b4, beta 4,** has the same functions. Its Excel reports have readable charts and headings that are not cut off (N-10 in `docs/calculation-decisions.md`).
