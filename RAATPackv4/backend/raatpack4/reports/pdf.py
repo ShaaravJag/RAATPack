@@ -23,7 +23,6 @@ from .spec import ESTIMATED, STATISTICS, Audit, Chart, Report, Table, shown
 
 LOG = logging.getLogger(__name__)
 ONE_AT_A_TIME = threading.Lock()            # matplotlib keeps fonts for the whole program, and two requests can come at once
-PALETTE = ("#1f4e79", "#c00000", "#2e7d32", "#ed7d31", "#7030a0", "#00838f", "#8d6e63", "#455a64", "#c2185b", "#5d4037", "#0288d1", "#689f38")
 PAGE = (11.0, 8.5)                          # inches. Every other place and size is a part of the page, measured from the bottom left
 LEFT, WIDE = 0.04, 0.92
 START, END = 0.76, 0.045                    # where a page starts under its heading, and how far down it goes
@@ -221,8 +220,8 @@ def draw(axes: Any, chart: Chart) -> None:
     axes.tick_params(which="both", labelsize=7)          # also the smaller steps, which a logarithmic axis can have numbers at
     axes.grid(True, alpha=0.3)
     styles = {"marker": dict(marker="o", ms=3, ls="none"), "dashed": dict(ls="--", lw=1), "line": dict(ls="-", lw=1.4)}
-    drawn = [axes.plot([float("nan") if v is None else v for v in c.x], [float("nan") if v is None else v for v in c.y], color=c.color or PALETTE[k % len(PALETTE)], **styles[c.style])[0]
-             for k, c in enumerate(chart.curves)]
+    drawn = [axes.plot([float("nan") if v is None else v for v in c.x], [float("nan") if v is None else v for v in c.y], color=color, **styles[c.style])[0]
+             for c, color in zip(chart.curves, chart.colors)]
     if chart.log_x:
         axes.set_xscale("log")
     if chart.log_y:

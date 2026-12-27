@@ -272,6 +272,7 @@ The strength is in no report of version 4 and not on its audit pages (task 46).
 - Version 4 adds notes under version 3's own: samples that were left out and why, estimates beyond the end of a test (marked †), points chosen by hand, a machine file that says something else than what was entered, the conditions, which air voids were used and the machine files. A CSV file has them in one more column.
 - There is no average when the samples were not all tested in the same way (S-5). Version 3 averaged whatever was chosen.
 - In the PDF, column names show their units in full and long notes stay on the page.
+- In Excel, each curve has its own color, the titles of the axes stand beside the numbers and not on top of them, and rows are as high as their words. A curve with more than 200 readings, as in Beam Fatigue, is drawn as a line and not as dots, so its trendline can be seen. Added on 2026-12-26, after the reports were opened in Excel.
 
 The SCB strength (D-11) and the other results that version 3 shows on the screen but not in its reports are not in version 4's reports either. Found and decided on 2026-12-24, with tasks 43 to 45.
 

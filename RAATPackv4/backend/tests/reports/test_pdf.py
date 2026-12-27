@@ -11,7 +11,7 @@ from PIL import Image
 
 from raatpack.config import samples as v3_samples
 from raatpack4.library import catalog, exclusions, settings
-from raatpack4.reports import builders, excel, pdf
+from raatpack4.reports import builders, excel, pdf, spec
 from scripts.shorten_hamburg import shorten
 
 TYPED = {"date": "24 Dec 2026", "technician": "Sam"}
@@ -151,7 +151,7 @@ def test_the_picture_of_a_chart(mix, load):
     picture = Image.open(io.BytesIO(pdf.picture(report.charts))).convert("RGB")
     assert picture.size == (1600, 1000)
     seen = {c for n, c in picture.getcolors(1 << 24) if n > 300}
-    assert {tuple(bytes.fromhex(c[1:])) for c in pdf.PALETTE[:2]} <= seen
+    assert {tuple(bytes.fromhex(c[1:])) for c in spec.PALETTE[:2]} <= seen
 
 
 @pytest.mark.parametrize("test", ["beam", "hamburg", "apa"])

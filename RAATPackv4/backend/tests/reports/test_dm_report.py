@@ -12,6 +12,7 @@ from raatpack4.library import dm, samples
 from raatpack4.library.errors import LibraryError
 from raatpack4.reports import audit, builders, excel, table
 from scripts import verify_engine as v
+from test_excel import looks_right
 
 SET = v3_samples.get("dynamic_modulus")
 PATHS = [SET.file_path(f) for f in SET.specimens()]
@@ -50,7 +51,10 @@ def test_every_cell_is_version_3s(mix, version_3, key):
     test = saved(mix)
     report = builders.of_dm(*mix, test["id"], key, TYPED)
     audit.attach(*mix, report, "Sam", datetime.now().astimezone())
-    old, new = cells(version_3(key)), cells(excel.write(report))
+    data = excel.write(report)
+    looks_right(report, data)
+    assert openpyxl.load_workbook(io.BytesIO(data))["Summary"]._charts[0].x_axis.number_format.formatCode == "0E+00"
+    old, new = cells(version_3(key)), cells(data)
     assert new.pop("Audit") and list(old) == list(new) == ["Summary", "Sample Data", "Chart 2 Data"]
     [bottom] = [at for at, (value, _) in old["Summary"].items() if str(value).startswith("This report was developed")]
     del old["Summary"][bottom]

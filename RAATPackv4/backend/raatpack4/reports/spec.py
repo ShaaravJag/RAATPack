@@ -16,6 +16,7 @@ FOOTER = "This report was developed using the Rutgers Asphalt Analysis Tool-Pack
 ESTIMATED = "†"                             # after every value that is estimated beyond the end of its test (D-2). A "*" is lost in the previews of a Mac
 ESTIMATE = f"{ESTIMATED} Estimated beyond the end of the test."
 STATISTICS = ("Average", "Std Dev", "COV (%)")
+PALETTE = ("#1f4e79", "#c00000", "#2e7d32", "#ed7d31", "#7030a0", "#00838f", "#8d6e63", "#455a64", "#c2185b", "#5d4037", "#0288d1", "#689f38")      # of the curves in a chart, in this order
 NEW = "New in v4"                           # beside everything version 2 did not calculate (C-7)
 
 
@@ -38,6 +39,11 @@ class Chart:
     log_y: bool = False
     x_range: Optional[Tuple[float, float]] = None
     y_min: Optional[float] = None
+
+    @property
+    def colors(self) -> List[str]:
+        """The color of each curve, the same in Excel and in a PDF."""
+        return [c.color or PALETTE[k % len(PALETTE)] for k, c in enumerate(self.curves)]
 
 
 @dataclass

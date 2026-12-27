@@ -3,6 +3,7 @@ import csv
 import io
 import re
 import statistics
+import textwrap
 from datetime import datetime
 
 import openpyxl
@@ -86,6 +87,34 @@ def test_a_half_is_rounded_as_excel_shows_it(mix, load, version_3):
     _, old = version_3("scb", {0: (saved["label"], 6.85)}, PROJECT)
     new = table.write(builders.of_test(*mix, "scb", [saved["id"]], TYPED))
     assert [data.decode("utf-8-sig").splitlines()[1].split(",")[1] for data in (old, new)] == ["6.8", "6.9"]
+
+
+# ---- how Excel shows it (each of these went wrong in Excel itself) ----
+
+@pytest.mark.parametrize("test, which", [(t, w) for t, w in CASES if w[0] == 0], ids=lambda v: v if isinstance(v, str) else "")
+def test_excel_can_show_all_of_it(mix, load, test, which):
+    saved = [load(test, i, voids=VOIDS[i], **UNDER.get(test, {"temperature_c": 25})) for i in which]
+    report = builders.of_test(*mix, test, [r["id"] for r in saved], TYPED)
+    looks_right(report, excel.write(report))
+
+
+def looks_right(report, data):
+    ws = openpyxl.load_workbook(io.BytesIO(data))["Summary"]
+    assert len(ws._charts) == len(report.charts) > 0
+    for drawn, chart in zip(ws._charts, report.charts):
+        assert drawn.title.overlay is drawn.x_axis.title.overlay is drawn.y_axis.title.overlay is drawn.legend.overlay is False      # no words over the numbers of an axis
+        assert drawn.varyColors is False                                    # else one curve gets a line in the legend for each of its readings
+        colors = [(s.marker.graphicalProperties if s.marker.symbol else s.graphicalProperties.line).solidFill.srgbClr for s in drawn.series]
+        assert [f"#{c}".lower() for c in colors] == chart.colors
+        assert len({(c, s.style) for c, s in zip(colors, chart.curves) if not s.color}) == sum(not c.color for c in chart.curves)
+        if any(c.style == "marker" and len(c.x) > 200 for c in chart.curves):       # Excel draws points over every line, and hundreds of them hide the trendline
+            assert not any(s.marker.symbol or s.graphicalProperties.line.noFill for s in drawn.series)
+            assert [c.style for c in chart.curves] == ["marker", "dashed"]          # the trendline comes last, so it is on top
+    # Excel cuts off what does not fit in a row that has a height.
+    [title] = [c for c in ws[1] if c.value]
+    assert ws.row_dimensions[1].height >= 16 * len(textwrap.wrap(title.value, 4 * excel.WIDTH))
+    assert ws.row_dimensions[excel.TOP].height >= excel.LINE * max(len(textwrap.wrap(c.value, excel.WIDTH)) for c in ws[excel.TOP][1:] if c.value)
+    assert ws["B4"].value == "Test Temperature:" and ws.column_dimensions["B"].width >= len(ws["B4"].value)
 
 
 # ---- the averages ----

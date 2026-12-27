@@ -225,6 +225,8 @@ Added 2026-12-24 with tasks 43 to 46. They are made on the Reports page of a mix
 
 **Nothing is calculated for a report.** Values are the saved results, and averages come from the function that is used everywhere (C-6). Each machine file is calculated again to draw its curve. If that no longer gives the saved numbers, there is no report and the program says why. In Excel the averages are formulas over the rows above them, except where Excel would give something else: an average that reads "Max rut", and the air voids of a wheel test, which count once for each file.
 
+**Excel shows every word and curve.** The charts in the Excel report of a test have the colors of the PDF, their titles are beside the numbers of the axes, and a row is as high as its words need. Only the look differs from version 3's, never a cell or a number.
+
 **A finished report is a new file each time,** in the folder `exports` beside the mixes, and is never written over. It can be opened from the program or downloaded. The date and the technician are typed for each report and are not kept.
 
 **Every report has an ID,** such as `20261224-130509-3F9A1C`. It is in the name of the file, in the notes, and at the bottom of every PDF page. The first part is when the report was made. The last six characters are worked out from the results themselves, so every report of the same results ends the same, and a changed result gives a different ending. A CSV file or a picture has no audit pages, but its ID leads to the Excel or PDF report of the same samples.

@@ -26,6 +26,6 @@ All tests on that day: 1,990 calculation, library and report tests passed and on
 ## What these checks do not say
 
 - **The lab has not signed off the calculation decisions** D-1 to D-11 in [calculation-decisions.md](calculation-decisions.md). Until then, results that leave the lab come from RAAT-Pack 3.
-- **No report was opened in Excel itself.** The files were read back by other programs.
+- **The reports were opened in Excel for Mac, not in Excel for Windows.** On 2026-12-26 each kind of report of the two example mixes was opened there. Excel worked out all 408 averages, standard deviations and COVs itself, and they were the program's to every digit shown. The charts and cut-off headings that looked wrong were corrected after beta 3.
 - **The MATLAB program was not run.** Version 2 is only known from its code and its printed reports.
 - **No real `.dat` file, and no file from the Pine or "New MTS" machines,** was available to try.

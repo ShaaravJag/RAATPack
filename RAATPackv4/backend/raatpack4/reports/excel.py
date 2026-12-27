@@ -8,6 +8,7 @@ from __future__ import annotations
 import logging
 import math
 import re
+import textwrap
 from io import BytesIO
 from typing import Any, Dict, List, Optional, Tuple
 from zipfile import ZIP_DEFLATED, ZipFile
@@ -18,7 +19,9 @@ from openpyxl.chart import Reference, ScatterChart, Series
 from openpyxl.chart.axis import ChartLines
 from openpyxl.chart.data_source import StrRef
 from openpyxl.chart.series import SeriesLabel
+from openpyxl.chart.shapes import GraphicalProperties
 from openpyxl.drawing.image import Image as Picture
+from openpyxl.drawing.line import LineProperties
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
@@ -32,12 +35,14 @@ BORDER = Border(left=THIN, right=THIN, top=THIN, bottom=THIN)
 HEAD_FILL, STAT_FILL = PatternFill("solid", fgColor="D9E1F2"), PatternFill("solid", fgColor="F2F2F2")
 BOLD, NOTE = Font(bold=True), Font(italic=True, color="666666")
 MARK = "C00000"                             # the colour of the words on example data
+GRID = "D9D9D9"                             # the colour of the lines behind a chart
 TOP = 6                                     # the row of the column headings, as in version 3
 LINE = 15                                   # points, the height of one line of text
 WIDTH = 14                                  # characters, the width of a column with results
 EXACT = 21                                  # characters, the width of a column with every digit of a number
 TALLEST = 409                               # points, the highest row that Excel has
 CHART_ROWS = 22                             # the rows a chart covers
+CROWDED = 200                               # points. Excel draws them over every line, so more of them would hide the trendline
 Worked = Dict[Tuple[str, str], Any]         # sheet and cell of a formula -> its value
 
 
@@ -59,8 +64,13 @@ def number_format(f: Field, estimated: bool = False) -> str:
 
 def number(ws: Worksheet, row: int, column: int, value: Any, form: str):
     cell = text(ws, row, column, value) if isinstance(value, str) else ws.cell(row=row, column=column, value=None if value is None else float(value))
-    cell.number_format, cell.alignment, cell.border = form, Alignment(horizontal="center"), BORDER
+    cell.number_format, cell.alignment, cell.border = form, Alignment(horizontal="center", vertical="center"), BORDER
     return cell
+
+
+def lines(value: str, wide: float) -> int:
+    """How many lines words take in a cell. Excel does not make a row higher by itself once it has a height, and cuts off what does not fit."""
+    return len(textwrap.wrap(value, int(wide)))
 
 
 def note(ws: Worksheet, row: int, value: str, last: int, font: Font = NOTE) -> None:
@@ -80,10 +90,10 @@ def table(ws: Worksheet, t: Table, top: int, worked: Worked, width: int = WIDTH)
     """Write a table with its headings at `top`. Gives the last row that was used."""
     head = [text(ws, top, 1, t.first), *(text(ws, top, c, f.label) for c, f in enumerate(t.columns, 2))]
     for cell in head:
-        cell.font, cell.fill, cell.border = BOLD, HEAD_FILL, BORDER
+        cell.font, cell.fill, cell.border, cell.alignment = BOLD, HEAD_FILL, BORDER, Alignment(vertical="center")
     for cell in head[1:]:
         cell.alignment = Alignment(wrap_text=True, horizontal="center", vertical="center")
-    ws.row_dimensions[top].height = 44
+    ws.row_dimensions[top].height = max(44, *(LINE * lines(f.label, width) for f in t.columns))
     first, last = top + 1, top + len(t.rows)
     for r, row in enumerate(t.rows, first):
         _row(ws, r, row, t, row.name, width)
@@ -103,7 +113,8 @@ def table(ws: Worksheet, t: Table, top: int, worked: Worked, width: int = WIDTH)
 
 
 def _row(ws: Worksheet, r: int, row: Row, t: Table, name: str, width: int) -> None:
-    text(ws, r, 1, name).border = BORDER
+    cell = text(ws, r, 1, name)
+    cell.border, cell.alignment = BORDER, Alignment(vertical="center")
     high = 1
     for c, f in enumerate(t.columns, 2):
         value = row.values.get(f.key)
@@ -168,6 +179,8 @@ def _points(book: Workbook, chart: Chart, name: str) -> Worksheet:
         text(ws, 1, at, f"#{k + 1}")
         text(ws, 2, at, chart.x_label)
         text(ws, 2, at + 1, chart.y_label)
+        for column, label in ((at, chart.x_label), (at + 1, chart.y_label)):
+            ws.column_dimensions[get_column_letter(column)].width = max(WIDTH, len(label) + 2)
         for i, point in enumerate(zip(c.x, c.y), 3):
             for column, value in enumerate(point, at):
                 if value is not None:
@@ -178,29 +191,32 @@ def _points(book: Workbook, chart: Chart, name: str) -> Worksheet:
 def _drawn(chart: Chart, ws: Worksheet, names: List[Optional[str]]) -> ScatterChart:
     """The chart. `names` has the cell with the name of a curve, for the curves that have a row in the table."""
     out = ScatterChart()
-    out.title, out.style, out.width, out.height = chart.title, 13, 18, 10
+    out.title, out.style, out.width, out.height = chart.title, 2, 18, 10
     out.x_axis.title, out.y_axis.title = chart.x_label, chart.y_label
-    out.x_axis.majorGridlines, out.y_axis.majorGridlines = None, ChartLines()
+    out.x_axis.majorGridlines, out.y_axis.majorGridlines = None, ChartLines(spPr=GraphicalProperties(ln=LineProperties(solidFill=GRID)))
     out.x_axis.delete = out.y_axis.delete = False           # without this, newer versions of Excel draw no axes
     out.legend.position, out.legend.overlay, out.title.overlay, out.roundedCorners = "b", False, False, False
-    for k, (c, name) in enumerate(zip(chart.curves, names)):
+    out.x_axis.title.overlay = out.y_axis.title.overlay = False         # without this, Excel writes them over the numbers of the axis
+    out.varyColors = False                                  # without this, a single curve gets a line in the legend for each of its readings
+    for k, (c, name, color) in enumerate(zip(chart.curves, names, chart.colors)):
+        color = color.lstrip("#")
         at, end = 1 + 3 * k, 2 + len(c.x)
         s = Series(Reference(ws, min_col=at + 1, min_row=3, max_row=end), Reference(ws, min_col=at, min_row=3, max_row=end))
         s.title = SeriesLabel(strRef=StrRef(name)) if name else SeriesLabel(v=ILLEGAL_CHARACTERS_RE.sub("", c.name))
         s.smooth = True
-        if c.style == "marker":
-            s.marker.symbol, s.marker.size = "circle", 5
+        if c.style == "marker" and len(c.x) <= CROWDED:
+            s.marker.symbol, s.marker.size, s.marker.graphicalProperties = "circle", 5, GraphicalProperties(solidFill=color, ln=LineProperties(solidFill=color))
             s.graphicalProperties.line.noFill = True
         else:
             s.marker.symbol = "none"
-            s.graphicalProperties.line.width = 20000
+            s.graphicalProperties.line.width, s.graphicalProperties.line.solidFill = 20000, color
             if c.style == "dashed":
                 s.graphicalProperties.line.dashStyle = "dash"
-        if c.color:
-            s.graphicalProperties.line.solidFill = c.color.lstrip("#")
         out.series.append(s)
     if chart.log_x:
         out.x_axis.scaling.logBase = 10
+        if min((x for c in chart.curves for x in c.x if x), default=1) < 0.001:
+            out.x_axis.number_format = "0E+00"              # 0.0000001 and 0.00001 would run into each other
     if chart.log_y:
         out.y_axis.scaling.logBase = 10
     if chart.x_range:
@@ -221,7 +237,7 @@ def _header(ws: Worksheet, report: Report, wide: int) -> None:
     cell = text(ws, 1, at, report.title)
     cell.font, cell.alignment = Font(bold=True, size=12), Alignment(wrap_text=True, vertical="center")
     ws.merge_cells(start_row=1, start_column=at, end_row=1, end_column=max(at + 3, wide))
-    ws.row_dimensions[1].height = 42
+    ws.row_dimensions[1].height = max(42, 17 * lines(report.title, 4 * WIDTH))
     block(ws, 2, report.block, max(5, wide // 2 + 1))
     logo(ws, report)
 
@@ -297,6 +313,7 @@ def write(report: Report) -> bytes:
     wide = len(report.table.columns) + 1
     _header(ws, report, wide)
     r = table(ws, report.table, TOP, worked) + 2
+    ws.column_dimensions["B"].width = 18                    # "Test Temperature:" has to fit in it
     if report.criteria:
         text(ws, r, 1, report.criteria[0]).font = BOLD
         ws.cell(row=r, column=2, value=report.criteria[1])
