@@ -14,7 +14,7 @@ export default function ResultsTable({ table, covWarn, selected, onSelect, hambu
           : (["left", "right", "average"] as const).map((w, k) => (
           <tr key={r.file_id + w} className={(k === 2 ? "stat " : "") + (selected === r.file_id ? "sel" : "")} onClick={() => onSelect(r.file_id)}>
             {k === 0 && <td rowSpan={3}>{r.specimen_id}{r.needs_pick && <><br /><span className="chip warn" title="The creep and stripping slopes were estimated automatically and have not been confirmed">pick needed</span></>}</td>}
-            <td>{w === "average" ? "Average" : w === "left" ? "Left" : "Right"}{r[w]?.manual && <span className="chip info" style={{ marginLeft: 6 }}>manual</span>}{r[w]?.extrapolated && <span className="chip warn" style={{ marginLeft: 6 }} title="Rut at 20,000 passes is extrapolated beyond the last data point">extrapolated</span>}</td>
+            <td>{w === "average" ? "Average" : w === "left" ? "Left" : "Right"}{r[w]?.manual && <span className="chip info" style={{ marginLeft: 6 }}>manual</span>}{r[w]?.extrapolated && <span className="chip warn" style={{ marginLeft: 6 }} title="The test stopped early, so the rut at 20,000 passes is only an estimate">extrapolated</span>}</td>
             {cols.map(c => <td key={c.key} className="n">{fmt(r[w]?.[c.key], c)}</td>)}
             <td className="n">{w === "average" ? "" : fmt(r[w]?.sip_ratio, { dp: 2 })}{w !== "average" && r[w]?.sip_ratio != null && r[w].sip_ratio < 2 && <span className="chip n" style={{ marginLeft: 6 }} title="Stripping/creep ratio below 2 — no inflection point reported (v2 rule)">&lt; 2</span>}</td>
           </tr>)))}</tbody>

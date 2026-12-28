@@ -210,7 +210,9 @@ def build_average_table(replicates: List[List[Optional[AMPTSummary]]],
     for i, rep in enumerate(replicates):
         blocks = []
         for j in range(len(rep)):
-            tf = float(round((target_temps_c[i][j] or 0) * 9 / 5 + 32))
+            t = target_temps_c[i][j]
+            # A blank is left out of the average, as v2's nanmean does. Up to 3.0.0 it was read as 0 °C.
+            tf = float("nan") if t is None else float(round(t * 9 / 5 + 32))
             blocks.append(align(tables.get((i, j)), tf))
         per_rep.append(np.vstack(blocks))
     stack = np.stack(per_rep, axis=2)                       # rows x 6 x reps

@@ -490,7 +490,7 @@ All tests run on Windows and Mac before a release.
 - Change a version 2 result without a logged decision
 - Weaken, skip or delete an engine test to make it pass
 - Add new client names, client data or passwords to the repository. The sample files already there may stay and may be used in tests. The version 2 login is not carried over.
-- Edit version 2 or version 3 as part of this work
+- Edit version 2 or version 3 as part of this work. *One exception, asked for by the user on 2026-12-28: version 3.0.1 corrects F-1 and F-6, because the lab uses version 3 for reports today. F-2, F-3, F-5 and F-7 are still in it.*
 
 ## 9. How we know it is done
 

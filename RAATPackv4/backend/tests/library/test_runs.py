@@ -51,7 +51,7 @@ def test_saved_results_are_version_3s_to_the_last_digit(mix, demo, test):
         file = v.run_v3(s, f, dict(s.dimensions))
         old = v.v3.result_dict(test, file)
         if test == "hamburg":
-            old = approved.hamburg_reported(old, file.data)              # F-1 adds what was measured beside each rut
+            old = approved.hamburg_reported(old, file.result, file.data)            # F-1 adds what was measured beside each rut
         assert saved["error"] == "" and old
         assert v.Comparison().check(json.loads(json.dumps(old)), v._without_notes(saved["values"])).differences == []
 

@@ -13,6 +13,7 @@ from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel
 
 from ..config import samples, settings as cfg
+from ..equations import hamburg
 from ..equations._base import clean
 from ..io import readers
 from ..modules import registry
@@ -251,6 +252,9 @@ def export(module: str, body: ExportIn, request: Request):
         w.writerow(["Specimen ID"] + [f.label for f in spec.columns])
         for r in spec.rows:
             w.writerow([r.get("specimen_id")] + [fmt_value(r.get(f.key), f) for f in spec.columns])
+        if module == "hamburg":                 # why a rut reads "Max rut", or that it is an estimate
+            for note in hamburg.rut_notes(files[0].result):
+                w.writerow([note])
         buf.seek(0)
         return StreamingResponse(iter([buf.getvalue()]), media_type="text/csv",
                                  headers={"Content-Disposition": f'attachment; filename="{base}.csv"'})

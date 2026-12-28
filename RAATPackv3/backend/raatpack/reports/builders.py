@@ -5,6 +5,7 @@ from typing import Any, Dict, List, Optional
 
 import numpy as np
 
+from ..equations import hamburg
 from ..equations._base import Field
 from ..modules import registry
 from .spec import ReportSpec, Curve
@@ -137,9 +138,10 @@ def _build_hamburg(m, files, project, options) -> ReportSpec:
             Field("creep_slope", "Average Creep Slope (mm/cycle)", 6, fmt=".2E"),
             Field("stripping_slope", "Average Stripping Slope (mm/cycle)", 6, fmt=".2E"),
             Field("sip_cycles", "Stripping Inflection Point (cycles)", 0)]
+    left, right, average = hamburg.reported_ruts(r)
     rows = []
-    for name, w in (("Left", r.left), ("Right", r.right)):
-        rows.append({"specimen_id": name, "max_rut_mm": w.max_rut_mm, "creep_slope": w.creep_slope,
+    for name, w, rut in (("Left", r.left, left), ("Right", r.right, right)):
+        rows.append({"specimen_id": name, "max_rut_mm": rut, "creep_slope": w.creep_slope,
                      "stripping_slope": w.stripping_slope, "sip_cycles": w.sip_cycles})
     d = lf.data
     curves = [Curve("Left Wheel", list(map(float, d.cycles_left)), list(map(float, d.left))),
@@ -151,6 +153,9 @@ def _build_hamburg(m, files, project, options) -> ReportSpec:
                    Curve("Right stripping slope", list(map(float, r.right.strip_line_x)), list(map(float, r.right.strip_line_y)), "dashed", "#c00000")]
     spec = ReportSpec(m.id, "hamburg", m.report_title, f"{lf.specimen_id or lf.name}", m.x_label, m.y_label, project,
                       cols, rows, curves, stats=True)
+    spec.notes += hamburg.rut_notes(r)
+    if average == hamburg.MAX_RUT:              # the other wheel alone must not pass for the average of both
+        spec.extra["stat_words"] = {"max_rut_mm": average}
     spec.extra["x_range"] = (0, 20000)          # v2: axis([0 20000 ...])
     spec.extra["y_min"] = 0
     return spec

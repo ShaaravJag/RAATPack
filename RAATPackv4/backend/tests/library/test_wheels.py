@@ -50,7 +50,7 @@ def differences(path, values, picks=None):
     """Between a saved Hamburg result and version 3's for the same file, with the approved changes to its wording (F-1)."""
     s = SimpleNamespace(module="hamburg", template=None, file_path=lambda f: path)
     old = v.run_v3(s, SimpleNamespace(name=path.name, specimen_id=""), {}, picks)
-    reported = approved.hamburg_reported(v.v3.result_dict("hamburg", old), old.data)
+    reported = approved.hamburg_reported(v.v3.result_dict("hamburg", old), old.result, old.data)
     assert reported
     return v.Comparison().check(json.loads(json.dumps(reported)), v._without_notes(values)).differences
 

@@ -159,15 +159,18 @@ def result_dict(module_id: str, lf: LoadedFile) -> Dict[str, Any]:
         return {}
     out: Dict[str, Any] = {}
     if module_id == "hamburg":
+        ruts = dict(zip(("left", "right", "average"), hamburg.reported_ruts(r)))
         for side in ("left", "right"):
             w = getattr(r, side)
             out[side] = {f.key: clean(getattr(w, f.key)) for f in m.result_fields}
+            out[side].update(max_rut_mm=clean(ruts[side]), measured_rut_mm=clean(w.measured_rut_mm), last_pass=clean(w.last_pass))
             out[side].update(sip_ratio=clean(w.sip_ratio), extrapolated=w.extrapolated, manual=w.manual,
                              needs_pick=bool(w.needs_pick),
                              strip_location=clean(w.strip_location), creep_location=clean(w.creep_location))
-        out["average"] = dict(max_rut_mm=clean(r.avg_max_rut_mm), creep_slope=clean(r.avg_creep_slope),
+        out["average"] = dict(max_rut_mm=clean(ruts["average"]), creep_slope=clean(r.avg_creep_slope),
                               stripping_slope=clean(r.avg_stripping_slope), sip_cycles=clean(r.avg_sip_cycles))
         out["needs_pick"] = bool(r.needs_pick)
+        out["notes"] = hamburg.rut_notes(r)
         return out
     for f in m.result_fields:
         out[f.key] = clean(getattr(r, f.key, None))
@@ -254,8 +257,8 @@ def curve_payload(module_id: str, lf: LoadedFile) -> Dict[str, Any]:
             ov.append(_ov(f"{side} creep slope", w.creep_line_x, w.creep_line_y, "dashed", "#2e7d32"))
             ov.append(_ov(f"{side} stripping slope", w.strip_line_x, w.strip_line_y, "dashed", "#c00000"))
             ov.append(_ov(f"{side} SIP", [w.inflection_x], [-w.inflection_y], "marker", col))
-        nmax = max(float(d.cycles_left[-1]), float(d.cycles_right[-1]))
-        payload["extrapolated_from"] = nmax if nmax < hamburg.MAX_RUT_AT_PASSES else None
+        early = [w.last_pass for w in (r.left, r.right) if w.extrapolated]
+        payload["extrapolated_from"] = max(early) if early else None
         payload["x_max"] = hamburg.MAX_RUT_AT_PASSES
     elif module_id == "beam":
         payload["log_x"] = True
@@ -282,7 +285,7 @@ def results_table(module_id: str, ws: Workspace) -> Dict[str, Any]:
                 # A specimen that failed used to be dropped from this table silently, so the
                 # results read as complete while a wheel was missing from the average.
                 row.update(left=rd["left"], right=rd["right"], average=rd["average"],
-                           needs_pick=rd["needs_pick"])
+                           needs_pick=rd["needs_pick"], notes=rd["notes"])
             rows.append(row)
         return dict(columns=[dict(key=f.key, label=f.label, dp=f.dp, fmt=f.fmt) for f in m.result_fields], rows=rows)
     cols = [dict(key=f.key, label=f.label, dp=f.dp, fmt=f.fmt, kind="input") for f in m.specimen_inputs] + \

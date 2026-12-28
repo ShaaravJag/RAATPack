@@ -272,6 +272,9 @@ export default function ModuleWorkspace({ mods, settings }: { mods: ModuleSpec[]
                 <b>{files.filter(f => f.error).length} specimen(s) could not be analysed:</b>
                 {files.filter(f => f.error).map(f => <div key={f.id}>· <b>{f.specimen_id || f.name}</b> — {f.error}</div>)}
               </div>}
+              {spec.id === "hamburg" && st.table.rows.some((r: any) => r.notes?.length) && <div className="alert warn col">
+                {st.table.rows.flatMap((r: any) => (r.notes || []).map((n: string) => <div key={r.file_id + n}><b>{r.specimen_id}</b>: {n}</div>))}
+              </div>}
               {st.needs_pick.length > 0 && (spec.id === "hamburg"
                 ? <div className="alert warn">Could not determine the creep and stripping slopes automatically for {st.needs_pick.length} specimen(s). The slopes shown are a provisional guess — select the specimen, switch the chart to <b>Selected + construction</b>, and use the <b>pick</b> buttons to set them, exactly as v2 asked.</div>
                 : <div className="alert warn">Could not find an inflection point automatically for {st.needs_pick.length} specimen(s) — select the specimen, switch the chart to <b>Selected + construction</b>, then use <b>Pick inflection point</b> (same as v2's prompt).</div>)}

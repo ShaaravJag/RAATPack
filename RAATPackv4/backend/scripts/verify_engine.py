@@ -206,8 +206,11 @@ def _compare_runs(s, f, inputs, picks=None, trim_x=None, change: Change = None):
         reported, values = v3.result_dict(s.module, old), run.result_values(new)
         drawn, chart = _without_colours(v3.curve_payload(s.module, old)), charts.test_chart(new, f.specimen_id)
         if s.module == "hamburg":
-            c.check_corrected("F-1", reported, approved.hamburg_reported(reported, old.data),
+            c.check_corrected("F-1", reported, approved.hamburg_reported(reported, old.result, old.data),
                               _without_notes(values), "reported")
+            if old.result is not None:
+                c.check([reported[k]["max_rut_mm"] for k in ("left", "right", "average")],
+                        approved.hamburg_words(old.result), "the ruts as version 3 reports them")
             c.check_corrected("F-1", drawn, approved.hamburg_chart(drawn, old.result, old.data), chart, "chart")
         elif s.module == "cold_scb":
             c.check_corrected("F-3", reported, approved.cold_scb_time(reported, old.data), values, "reported")
@@ -229,7 +232,7 @@ def _compare_runs(s, f, inputs, picks=None, trim_x=None, change: Change = None):
             c.check((row["avg"], row["std"], row["cov"]), run.wheel_statistics("apa", new.result)["rut_mm"], "wheels")
         if s.module == "hamburg":
             for key, stats in run.wheel_statistics("hamburg", new.result).items():
-                before = v3_stats([r[key] for r in report.rows])
+                before = v3_stats([getattr(w, key) for w in (old.result.left, old.result.right)])
                 after = approved.hamburg_rut_statistics(before, old.result) if key == "max_rut_mm" else before
                 c.check_corrected("F-1", before, after, stats, f"wheels.{key}")
         if s.module == "cold_scb":

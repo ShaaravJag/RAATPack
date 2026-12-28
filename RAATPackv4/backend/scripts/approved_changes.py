@@ -18,6 +18,8 @@ SIDES = ("left", "right")
 
 # ---------------------------------------------------------------------------
 # F-1: Hamburg "Max rut" (with D-1, D-2 and D-9)
+# Version 3.0.1 reads "Max rut" too. Its calculated rut is still in its result, so the words are worked out
+# from that here, for both versions.
 # ---------------------------------------------------------------------------
 
 def _words(left: float, right: float):
@@ -52,15 +54,21 @@ def hamburg_result(old, data):
     return out
 
 
-def hamburg_reported(old: Dict[str, Any], data) -> Dict[str, Any]:
+def hamburg_words(result):
+    """What the left wheel, the right wheel and the average read, in version 3.0.1 and in version 4."""
+    reads, average = _words(result.left.max_rut_mm, result.right.max_rut_mm)
+    return [*reads, average]
+
+
+def hamburg_reported(old: Dict[str, Any], result, data) -> Dict[str, Any]:
     """The values given to the screens and reports."""
     if not old:
         return old
-    reads, average = _words(old["left"]["max_rut_mm"], old["right"]["max_rut_mm"])
-    out = {**old, "average": {**old["average"], "max_rut_mm": average}}
+    *reads, average = hamburg_words(result)
+    out = {**{k: v for k, v in old.items() if k != "notes"}, "average": {**old["average"], "max_rut_mm": average}}
     for side, word in zip(SIDES, reads):
         w = {k: v for k, v in old[side].items() if k != "extrapolated"}
-        out[side] = {**w, **_wheel_extras(data, side, w["max_rut_mm"], w["manual"]), "max_rut_mm": word}
+        out[side] = {**w, **_wheel_extras(data, side, getattr(result, side).max_rut_mm, w["manual"]), "max_rut_mm": word}
     return out
 
 

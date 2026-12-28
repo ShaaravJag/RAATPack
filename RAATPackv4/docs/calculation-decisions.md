@@ -9,7 +9,7 @@ The audit pages of a report name the entries behind each result, with one senten
 | ID | Subject | State |
 |---|---|---|
 | BASE | Version 3's calculations copied into version 4 | Locked 2026-12-23 |
-| F-1, F-2, F-3, F-6, F-7 | Version 3 differed from version 2 | Corrected 2026-12-23 |
+| F-1, F-2, F-3, F-6, F-7 | Version 3 differed from version 2 | Corrected in version 4 2026-12-23. F-1 and F-6 also in version 3.0.1, 2026-12-28 |
 | F-4 | Version 2's `.dat` layouts | Added 2026-12-23, not tested against a real file |
 | F-5 | Missing warning | Added to the Dynamic Modulus screen 2026-12-23 |
 | F-8 | Standard deviation with one replicate: blank, where version 2 prints 0 | Kept different from version 2, decided 2026-12-23 |
@@ -67,6 +67,15 @@ This table is from before any correction. The one below is from after them.
 | Total | 307 | 9,516,180 | 0 | |
 
 No reported result of a sample file changed. The changes come from altered copies of the files, made to reach each correction, and from the APA chart lines.
+
+### Version 3.0.1
+
+**2026-12-28. Asked for by the user,** because the lab uses version 3 for its reports today. Version 3.0.1 corrects F-1 and F-6 in version 3 itself. In the entries below, "version 3" means 3.0.0. F-2, F-3, F-5 and F-7 are still in version 3.0.1.
+
+- Everything version 3 gives for its sample files was recorded before and after: results, charts, and the Excel, CSV and PDF reports, 1,267,091 values and texts. Only the wrong "extrapolated" mark on complete Hamburg tests changed.
+- That comparison was with the code just before the correction. The sample files were also run through 3.0.0 as it was tagged on GitHub, which is older: 56,566 numbers, and only the same mark differs.
+- `scripts/verify_engine.py` compares with version 3.0.1. Hamburg: 26 runs, 0 different. The ruts version 3 reports are now the words version 4 reports, and 41 numbers are left that differ on purpose, because version 3 keeps the calculated rut inside its result. Dynamic Modulus: 18 runs, 0 different, 4 by F-2 and none by F-6.
+- A copy of version 3.0.0 that is already installed keeps both mistakes until 3.0.1 is installed over it.
 
 ## Corrections that bring version 3 back to version 2
 
@@ -134,7 +143,7 @@ The master curve is then fitted to the wrong temperatures. With the sample data 
 
 Version 3's "Auto-assign" button leaves the temperature blank when a file is missing, so the first case needs no mistake by the technician. The button also fills the slots in order instead of by temperature, so a replicate without its 4 °C file has its 20 °C file averaged with the others' 4 °C files. Version 4's own screen has to match files by temperature.
 
-**Until then, in version 3:** type all nine target temperatures (for example 4, 20 and 45 for every replicate), even where a file is missing, and check that each file sits in the box for its own temperature. With the sample files, this gave the right temperatures and averages in six arrangements of missing files and empty replicates.
+**In version 3.0.0:** type all nine target temperatures (for example 4, 20 and 45 for every replicate), even where a file is missing, and check that each file sits in the box for its own temperature. With the sample files, this gave the right temperatures and averages in six arrangements of missing files and empty replicates.
 
 In version 4, each file carries its own temperature, so the second case cannot happen, and a blank temperature is left out of the average, as in version 2. If the temperature is typed in, the result is the same.
 

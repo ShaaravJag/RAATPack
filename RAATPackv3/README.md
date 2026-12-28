@@ -80,6 +80,18 @@ reports show (add a field there and to the result dataclass and it appears every
 `backend/raatpack/numerics/matlab.py` holds the MATLAB-behaviour equivalents (polyfit, roots/isreal,
 fminbnd, fzero, fmincon-with-bounds, `fit('power1')`, robust LAR `fit('exp1')`, Excel AVERAGE/STDEV).
 
+## Corrected in 3.0.1
+
+Two places where 3.0.0 did not do what v2 does. Results of complete tests and full sets of files are the same.
+
+* **Dynamic Modulus with a file missing** — a target temperature left blank was read as 0 °C (32 °F) and averaged
+  in, and an empty replicate moved the temperatures of the next one. The master curve was fitted to wrong
+  temperatures. A blank is now left out, and *Auto-assign* puts each file under its own temperature.
+* **Hamburg tests that stopped early** — the calculated rut was printed even when it was below 0 or over 20 mm.
+  It now reads "Max rut". 3.0.0 also marked every complete test as extrapolated, so the mark meant nothing.
+
+`backend/tests/test_corrections_3_0_1.py` covers both.
+
 ## Faithfulness notes
 
 v2 behaviours reproduced on purpose. Do not "fix" without an engineering decision — every published
@@ -88,7 +100,8 @@ v2 number depends on them:
 * **Cold SCB tail** — the power-law exponent is bounded *above* by −2, not pinned to −2 (v2's second
   `fitoptions` call overwrote the first). Pinning it changes fracture energy by 3–10 %.
 * **Hamburg max rut** — the 6th-order polynomial evaluated at exactly 20,000 passes even when the test
-  stopped earlier. The chart shades the extrapolated region.
+  stopped earlier. The chart shades the extrapolated region, and the reports say it is an estimate and give the
+  deepest measured rut. A value that is not between 0 and 20 mm reads "Max rut", as in v2.
 * **Hamburg wheel truncation** — `num(3:lidx,·)` uses a relative index as an absolute row, dropping the
   last two data points of each wheel.
 * **Cold SCB / DCT transform flags** — the template rows labelled Time/Stroke/COD/Load are applied to
