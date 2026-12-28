@@ -51,7 +51,12 @@ export default function DynamicModulusPage({ settings }: { settings: Settings | 
     const reps = Object.keys(byRep).sort().slice(0, 3);
     const ns: (string | null)[][] = [[null, null, null], [null, null, null], [null, null, null]];
     const nt: (number | null)[][] = [[null, null, null], [null, null, null], [null, null, null]];
-    reps.forEach((r, i) => { const fs = byRep[r].slice().sort((a, b) => (a.guess_c ?? 0) - (b.guess_c ?? 0)).slice(0, 3); fs.forEach((f, j) => { ns[i][j] = f.id; nt[i][j] = f.guess_c ?? f.target_temp_c_file ?? null; }); });
+    // Each file goes under its own temperature, so a missing file leaves its box empty and does not move the others.
+    // That needs a temperature for every file, no more than three, and one file for each. Otherwise they are filled in order.
+    const used = reps.flatMap(r => byRep[r]);
+    const steps = [...new Set(used.map(f => f.guess_c))].sort((a, b) => a - b);
+    const clear = steps.length <= 3 && steps.every(t => t != null) && reps.every(r => new Set(byRep[r].map(f => f.guess_c)).size === byRep[r].length);
+    reps.forEach((r, i) => { const fs = byRep[r].slice().sort((a, b) => (a.guess_c ?? 0) - (b.guess_c ?? 0)).slice(0, 3); fs.forEach((f, k) => { const j = clear ? steps.indexOf(f.guess_c) : k; ns[i][j] = f.id; nt[i][j] = f.guess_c ?? f.target_temp_c_file ?? null; }); });
     setSlots(ns); setTemps(nt);
   };
   const tableRows = useMemo(() => { if (!avg) return []; return dataView < 0 ? avg.rows : (avg.samples[dataView]?.rows || []); }, [avg, dataView]);

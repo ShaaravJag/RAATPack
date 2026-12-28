@@ -16,6 +16,7 @@ export default function App() {
   const [err, setErr] = useState<string | null>(null);
   const [connecting, setConnecting] = useState(true);
   const [offline, setOffline] = useState(false);   // a later request could not reach the engine
+  const [version, setVersion] = useState("3");     // from the engine, so a corrected copy can be told from an old one
   const loc = useLocation();
   const nav = useNavigate();
 
@@ -37,6 +38,7 @@ export default function App() {
     }
   }, []);
   useEffect(() => { connect(); }, [connect]);
+  useEffect(() => { if (!connecting && !err) api.health().then(h => setVersion(h.version)).catch(() => {}); }, [connecting, err]);
 
   // Any request that cannot reach the engine raises the banner; the next one that gets an
   // answer lowers it. So the state says whether the engine is reachable now, not merely how
@@ -50,7 +52,7 @@ export default function App() {
     <ToastProvider>
       <div className="shell">
         <aside className="side">
-          <div className="brand"><div className="mark">RA</div><div><b>RAAT-Pack</b><span>v3 · Rutgers Asphalt Pavement Lab</span></div></div>
+          <div className="brand"><div className="mark">RA</div><div><b>RAAT-Pack</b><span>v{version} · Rutgers Asphalt Pavement Lab</span></div></div>
           <nav className="nav">
             <NavLink to="/" end>Home</NavLink>
             <div className="sec">Modules</div>

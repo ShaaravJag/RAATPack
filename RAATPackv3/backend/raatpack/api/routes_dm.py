@@ -298,12 +298,13 @@ def ampt_assign(body: AssignIn, request: Request):
                 tt.append(float(t))
             else:
                 rr.append(None)
-                tt.append(float(body.target_temps_c[i][j] or 0))
+                tt.append(body.target_temps_c[i][j])      # None stays None: it is left out, and is not 0 °C
         reps.append(rr)
         temps.append(tt)
-    reps = [r for r in reps if any(x is not None for x in r)] or reps
+    # An empty replicate goes together with its own temperatures, so the others keep theirs.
+    used = [(r, t) for r, t in zip(reps, temps) if any(x is not None for x in r)] or list(zip(reps, temps))
     try:
-        st["avg"] = dm.build_average_table(reps, temps[: len(reps)])
+        st["avg"] = dm.build_average_table([r for r, _ in used], [t for _, t in used])
     except Exception as e:
         raise HTTPException(400, f"Could not build the data table: {e}")
     st["assignment"] = dict(slots=body.slots, target_temps_c=body.target_temps_c)

@@ -94,7 +94,7 @@
   <div class="sub">Version 3 — user instructions for the ten performance-test analysis modules,
     file templates, reports and master curves.</div>
   <dl>
-    <dt>Version</dt><dd>3.0.0</dd>
+    <dt>Version</dt><dd>3.0.1</dd>
     <dt>Replaces</dt><dd>RAAT-Pack v2 (MATLAB, 2018–2022)</dd>
     <dt>Platform</dt><dd>Windows 10/11 desktop application · no MATLAB Runtime, no Excel required</dd>
     <dt>Modules</dt><dd>APA · Beam Fatigue · Bond Strength · Cold SCB · DCT · Dynamic Modulus ·
@@ -202,7 +202,7 @@
       curve, the tangent at the SCB inflection point, the extrapolated Cold SCB tail, and the Hamburg creep and
       stripping lines — instead of only the numbers they produce.</li>
     <li><b>Extrapolation is flagged.</b> Where Hamburg reports rutting at 20 000 passes for a test that stopped
-      earlier, the chart shades the extrapolated region and the results table marks the row.</li>
+      earlier, the chart shades the extrapolated region, the results table marks the row, and the report says so.</li>
     <li><b>Statistics you can see.</b> The mean, standard deviation and COV that appear on the report are also
       shown as a dot plot per parameter, with the replicate that drives a high COV highlighted.</li>
     <li><b>Data inspection.</b> <span class="kbd">Inspect data points</span> shows the numbers the analysis
@@ -735,7 +735,7 @@
   <p>Drop in the <code>…Sum.csv</code> files the AMPT software writes — one per specimen per temperature.
   Then assign them to a grid of up to three replicates × three temperatures and give each column its target
   temperature. <span class="kbd">Auto-assign from file names</span> fills the grid using the replicate number
-  and temperature in each file name.</p>
+  and temperature in each file name. If a file is missing, leave its box and its temperature empty.</p>
   <p>Press <span class="kbd">Load project files</span>. Frequencies are matched across replicates and
   averaged; where a file is missing a frequency the others have, that point is dropped rather than skewed.</p>
   <figure>
@@ -803,7 +803,8 @@
   </ol>
   <div class="warn"><b>Two behaviours to be aware of, both carried over from Version 2.</b>
   Rutting is reported as the fitted polynomial evaluated at exactly 20 000 passes — if your test stopped
-  earlier, that value is extrapolated, and the chart shades the region where this happens.
+  earlier, that value is only an estimate, and the chart shades the region where this happens. The results and the
+  report give the deepest measured rut beside it. A value that is not between 0 and 20 mm reads <b>Max rut</b>.
   When you set a slope by hand, the reported rut switches to the maximum measured depth instead.</div>
   <div class="note">The stripping inflection point is only reported when the ratio of stripping slope to creep
   slope is 2 or greater. Below that the software leaves it blank, exactly as Version 2 did — the ratio is
@@ -933,8 +934,8 @@
     <tr><td>“No creep-slope location found before the stripping location” (Hamburg)</td>
         <td>The automatic search failed on a noisy record. Set both slopes by hand — see 11.7.</td></tr>
     <tr><td>A row is marked <b>extrapolated</b> (Hamburg)</td>
-        <td>Not an error. The test stopped before 20 000 passes and the reported rut is extrapolated, as in
-        Version 2. The shaded band on the chart shows how far.</td></tr>
+        <td>Not an error. The test stopped before 20 000 passes and the reported rut is an estimate, as in
+        Version 2. The shaded band on the chart shows how far. Version 3.0.0 marked every test this way.</td></tr>
     <tr><td>A COV badge is amber</td>
         <td>Also not an error — the scatter is above your warning threshold. Check the highlighted replicate
         in the statistics panel for a mis-typed dimension.</td></tr>
@@ -1029,7 +1030,8 @@ CT_index = Gf_S * L_D * thickness_mm / REFERENCE_THICKNESS_MM</pre>
       −2 — the original code's second options call discarded the lower bound. Fixing it changes fracture
       energy by 3–10 %.</td></tr>
     <tr><td>Hamburg rut</td><td>Reported as the fitted polynomial at exactly 20 000 passes even when the test
-      ended earlier. The interface now shades the extrapolated region rather than hiding it.</td></tr>
+      ended earlier. The interface now shades the extrapolated region rather than hiding it. Outside 0 to 20 mm it
+      reads “Max rut”.</td></tr>
     <tr><td>Hamburg wheels</td><td>The last two data points of each wheel are dropped, a consequence of how
       the original indexed the record.</td></tr>
     <tr><td>Cold SCB / DCT templates</td><td>The correction rows labelled Time, Stroke, COD and Load are

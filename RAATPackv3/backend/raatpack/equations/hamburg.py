@@ -9,7 +9,7 @@ measured maximum, not the polynomial at 20,000 passes — reproduced.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import List, Optional
+from typing import List, Optional, Tuple, Union
 
 import numpy as np
 
@@ -23,6 +23,9 @@ CREEP_MIN_GAP = 1.0              # creep root must be > 1 pass before the stripp
 SIP_RATIO_MIN = 2.0              # inflection point reported only if stripping/creep >= 2
 MAX_RUT_AT_PASSES = 20000.0      # rut reported at exactly 20,000 passes (polynomial, extrapolated if needed)
 LINE_EXTENT = 0.25e4             # plotting: line extents around the SIP
+MAX_RUT = "Max rut"              # what v2 prints instead of a rut that is not above 0 and below 20 mm
+RUT_LIMIT_MM = 20.0
+DROPPED_READINGS = 2             # the reader leaves out the last two readings of each wheel, as v2 does
 
 SPECIMEN_INPUTS = [Field("air_voids", "Air Voids (%)", 1)]
 REQUIRED_INPUTS: List[str] = []
@@ -37,7 +40,7 @@ RESULT_FIELDS: List[Field] = [
 
 @dataclass
 class WheelResult:
-    max_rut_mm: float
+    max_rut_mm: float                # as calculated. reported_ruts() gives what v2 prints
     creep_slope: float               # positive (display sign — v2 negates depth then negates back)
     stripping_slope: float
     sip_ratio: float
@@ -51,9 +54,11 @@ class WheelResult:
     creep_line_y: np.ndarray
     strip_line_x: np.ndarray
     strip_line_y: np.ndarray
-    extrapolated: bool               # True if 20,000 passes lies beyond the data
+    extrapolated: bool               # True if the test stopped early, so max_rut_mm is an estimate from the fitted curve
     manual: bool
     needs_pick: bool = False         # True: v2 would have asked the operator to click the slopes
+    measured_rut_mm: float = float("nan")   # deepest rut in the readings
+    last_pass: float = float("nan")         # last reading used
 
 
 def _secant(poly, x0):
@@ -140,8 +145,12 @@ def analyse_wheel(cycles: np.ndarray, depth: np.ndarray,
     Sy = Ss * (Sx - ax) + ay
     Cx = np.linspace(0, ax + LINE_EXTENT, 100)
     Cy = Cs * (Cx - ax) + ay
+    # A complete test ends just short of 20,000 here, because its last two readings are left out. Up to
+    # 3.0.0 that marked every test as extrapolated. A rut from picked slopes is measured, not estimated.
+    end_of_test = N + DROPPED_READINGS * float(cycles[-1] - cycles[-2])
+    early = bool(not manual and end_of_test < MAX_RUT_AT_PASSES)
     return WheelResult(max_rut, -creep_slope, -stripping_slope, float(ratio), sip, float(sip_x), float(sip_y),
-                       Ns, Nc, poly, Cx, -Cy, Sx, -Sy, bool(N < MAX_RUT_AT_PASSES), manual, needs_pick)
+                       Ns, Nc, poly, Cx, -Cy, Sx, -Sy, early, manual, needs_pick, float(np.max(-d)), N)
 
 
 @dataclass
@@ -164,6 +173,38 @@ def combine(left: WheelResult, right: WheelResult) -> HamburgResult:
                          (left.stripping_slope + right.stripping_slope) / 2.0,
                          (sum(sips) / len(sips)) if sips else None,
                          bool(left.needs_pick or right.needs_pick))
+
+
+Rut = Union[float, str]
+
+
+def reported_ruts(r: HamburgResult) -> Tuple[Rut, Rut, Rut]:
+    """Left, right and average rut as v2 prints them (HAMfinder.m lines 514 to 521): the number, or
+    "Max rut" if it is not between 0 and 20 mm. For the right wheel v2 compares the left one with 20,
+    and that is kept. An average that would include "Max rut" reads "Max rut" too."""
+    left_ok = 0 < r.left.max_rut_mm < RUT_LIMIT_MM
+    right_ok = 0 < r.right.max_rut_mm and left_ok
+    both = left_ok and right_ok
+    return (r.left.max_rut_mm if left_ok else MAX_RUT, r.right.max_rut_mm if right_ok else MAX_RUT,
+            r.avg_max_rut_mm if both else MAX_RUT)
+
+
+def rut_notes(r: HamburgResult) -> List[str]:
+    """What the reader has to know about each rut that is not a plain measured result. For the screen and the reports."""
+    notes = []
+    for name, w, rut in zip(("Left", "Right"), (r.left, r.right), reported_ruts(r)):
+        about = []
+        if rut == MAX_RUT:
+            inside = 0 < w.max_rut_mm < RUT_LIMIT_MM
+            about.append(f'reads "{MAX_RUT}" because ' + ("the left wheel does" if inside else
+                         f"the calculated rut, {w.max_rut_mm:.2f} mm, is not between 0 and {RUT_LIMIT_MM:.0f} mm"))
+        elif rut >= RUT_LIMIT_MM:
+            about.append(f"the rut is over {RUT_LIMIT_MM:.0f} mm")
+        if w.extrapolated:
+            about.append(f"the last reading used is at pass {w.last_pass:,.0f}, so the rut at {MAX_RUT_AT_PASSES:,.0f} is only an estimate")
+        if about:
+            notes.append(f"{name} wheel: {'; '.join(about)}. Deepest measured rut: {w.measured_rut_mm:.2f} mm.")
+    return notes
 
 
 def analyse(cycles_left, left, cycles_right, right,

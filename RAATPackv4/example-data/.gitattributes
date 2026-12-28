@@ -1,0 +1,2 @@
+# Kept exactly as the machines would write them. Git must not change the line endings.
+*.csv -text

@@ -141,7 +141,10 @@ def _table(ws, spec: ReportSpec, top: int):
             for j, f in enumerate(cols, start=2):
                 L = get_column_letter(j)
                 rng = f"{L}{r0}:{L}{r_last}"
-                if k == 0:
+                words = spec.extra.get("stat_words", {}).get(f.key)
+                if words:
+                    formula = words if k == 0 else None
+                elif k == 0:
                     formula = f'=IFERROR(AVERAGE({rng}),"")'
                 elif k == 1:
                     formula = f'=IFERROR(STDEV({rng}),"")'

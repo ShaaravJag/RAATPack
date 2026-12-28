@@ -13,6 +13,8 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.backends.backend_pdf import PdfPages
+from matplotlib.font_manager import FontProperties
+from matplotlib.textpath import TextPath
 import numpy as np
 
 from ..numerics.matlab import excel_stats
@@ -47,6 +49,11 @@ def _table_rows(spec: ReportSpec):
     if spec.stats and spec.rows:
         stat_rows = [["Average"], ["Std Dev"], ["COV (%)"]]
         for f in spec.columns:
+            words = spec.extra.get("stat_words", {}).get(f.key)
+            if words:
+                for r, text in zip(stat_rows, (words, "", "")):
+                    r.append(text)
+                continue
             vals = [row.get(f.key) for row in spec.rows]
             vals = [v for v in vals if not isinstance(v, str)]
             mean, std, cov = excel_stats(vals)
@@ -141,13 +148,27 @@ def _table(fig, spec: ReportSpec, top: float, max_h: float) -> float:
     return top - table_h - 0.02
 
 
+def _note_lines(fig, note: str) -> List[str]:
+    """The note in lines that fit between the margins. A long one ran off the page. The width is that of the
+    letters' outlines, as in the PDF file: the ones drawn for a screen come out narrower."""
+    font, room, lines = FontProperties(size=7.5, style="italic"), 0.92 * fig.get_figwidth() * 72, [""]
+    for word in note.split(" "):
+        longer = f"{lines[-1]} {word}" if lines[-1] else word
+        if lines[-1] and TextPath((0, 0), longer, prop=font).get_extents().x1 > room:
+            lines.append(word)
+        else:
+            lines[-1] = longer
+    return lines
+
+
 def _notes(fig, spec: ReportSpec, y: float) -> float:
     if spec.passfail is not None:
         fig.text(0.04, y, f"{spec.passfail_label or 'Criteria'}: {spec.passfail}", fontsize=8)
         y -= 0.022
     for n in spec.notes:
-        fig.text(0.04, y, n, fontsize=7.5, style="italic", color="#444444")
-        y -= 0.02
+        for line in _note_lines(fig, n):
+            fig.text(0.04, y, line, fontsize=7.5, style="italic", color="#444444")
+            y -= 0.02
     return y
 
 
